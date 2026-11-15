@@ -4,33 +4,34 @@ import { OsintTarget } from '@/lib/osint-types';
 import { INITIAL_TARGETS } from '@/lib/seed-data';
 import {
   MAX_DATABASE_BYTES,
+  getJsonByteLength,
   normalizeAndValidateTarget,
   validateImportBatch,
   removeTargetAndCleanRelationships,
   syncRelationshipTargetNames,
 } from '@/lib/osint-engine';
 import {
-  readTargetsStore,
-  writeTargetsAtomic,
+  readTargetsStoreAsync,
+  writeTargetsAtomicAsync,
   withWriteLock,
 } from '@/lib/targets-store';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'targets.json');
 
+function jsonError(message: string, status: number, err?: unknown) {
+  if (status >= 500 && err !== undefined) {
+    console.error(message, err instanceof Error ? err.message : 'Unknown error');
+  }
+  return NextResponse.json({ error: message }, { status });
+}
+
 export async function GET() {
   try {
-    const targets = readTargetsStore(DATA_FILE, INITIAL_TARGETS);
+    const targets = await readTargetsStoreAsync(DATA_FILE, INITIAL_TARGETS);
     return NextResponse.json({ targets, count: targets.length });
   } catch (err) {
-    console.error(
-      'Failed to read targets store:',
-      err instanceof Error ? err.message : 'Unknown error'
-    );
-    return NextResponse.json(
-      { error: 'Database file is corrupted or unreadable.' },
-      { status: 500 }
-    );
+    return jsonError('Database file is corrupted or unreadable.', 500, err);
   }
 }
 
@@ -39,17 +40,17 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON request payload.' }, { status: 400 });
+    return jsonError('Invalid JSON request payload.', 400);
   }
 
   const validation = normalizeAndValidateTarget(body?.target);
   if (!validation.valid) {
-    return NextResponse.json({ error: validation.reason }, { status: 400 });
+    return jsonError(validation.reason, 400);
   }
 
   try {
     const result = await withWriteLock(async () => {
-      let targets = readTargetsStore(DATA_FILE, INITIAL_TARGETS);
+      let targets = await readTargetsStoreAsync(DATA_FILE, INITIAL_TARGETS);
       const existingIndex = targets.findIndex((t) => t.id === validation.target.id);
       const now = new Date().toISOString();
 
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
         targets.unshift(cleanTarget);
       }
 
-      const payloadBytes = new TextEncoder().encode(JSON.stringify(targets)).length;
+      const payloadBytes = getJsonByteLength(targets);
       if (payloadBytes > MAX_DATABASE_BYTES) {
         return {
           status: 400 as const,
@@ -77,12 +78,12 @@ export async function POST(req: NextRequest) {
         };
       }
 
-      writeTargetsAtomic(DATA_FILE, targets);
+      await writeTargetsAtomicAsync(DATA_FILE, targets);
       return { status: 200 as const, target: cleanTarget, targets };
     });
 
     if (result.status !== 200) {
-      return NextResponse.json({ error: result.error }, { status: result.status });
+      return jsonError(result.error, result.status);
     }
 
     return NextResponse.json({
@@ -92,11 +93,7 @@ export async function POST(req: NextRequest) {
       count: result.targets.length,
     });
   } catch (err) {
-    console.error(
-      'Failed to save profile:',
-      err instanceof Error ? err.message : 'Unknown error'
-    );
-    return NextResponse.json({ error: 'Server error saving profile' }, { status: 500 });
+    return jsonError('Server error saving profile', 500, err);
   }
 }
 
@@ -106,23 +103,19 @@ export async function DELETE(req: NextRequest) {
     const id = searchParams.get('id')?.trim();
 
     if (!id) {
-      return NextResponse.json({ error: 'Target ID is required' }, { status: 400 });
+      return jsonError('Target ID is required', 400);
     }
 
     const targets = await withWriteLock(async () => {
-      const existing = readTargetsStore(DATA_FILE, INITIAL_TARGETS);
+      const existing = await readTargetsStoreAsync(DATA_FILE, INITIAL_TARGETS);
       const nextTargets = removeTargetAndCleanRelationships(existing, id);
-      writeTargetsAtomic(DATA_FILE, nextTargets);
+      await writeTargetsAtomicAsync(DATA_FILE, nextTargets);
       return nextTargets;
     });
 
     return NextResponse.json({ success: true, targets, count: targets.length });
   } catch (err) {
-    console.error(
-      'Failed to delete profile:',
-      err instanceof Error ? err.message : 'Unknown error'
-    );
-    return NextResponse.json({ error: 'Server error deleting profile' }, { status: 500 });
+    return jsonError('Server error deleting profile', 500, err);
   }
 }
 
@@ -131,14 +124,14 @@ export async function PUT(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON request payload.' }, { status: 400 });
+    return jsonError('Invalid JSON request payload.', 400);
   }
 
   if (body?.action === 'reset') {
     try {
       const resetTargets = await withWriteLock(async () => {
         const seedCopy = structuredClone(INITIAL_TARGETS);
-        writeTargetsAtomic(DATA_FILE, seedCopy);
+        await writeTargetsAtomicAsync(DATA_FILE, seedCopy);
         return seedCopy;
       });
       return NextResponse.json({
@@ -147,23 +140,19 @@ export async function PUT(req: NextRequest) {
         count: resetTargets.length,
       });
     } catch (err) {
-      console.error(
-        'Failed to reset database:',
-        err instanceof Error ? err.message : 'Unknown error'
-      );
-      return NextResponse.json({ error: 'Server error resetting database' }, { status: 500 });
+      return jsonError('Server error resetting database', 500, err);
     }
   }
 
   if (body?.action === 'import') {
     const batch = validateImportBatch(body.targets);
     if (!batch.valid) {
-      return NextResponse.json({ error: batch.reason }, { status: 400 });
+      return jsonError(batch.reason, 400);
     }
 
     try {
       const imported = await withWriteLock(async () => {
-        writeTargetsAtomic(DATA_FILE, batch.targets);
+        await writeTargetsAtomicAsync(DATA_FILE, batch.targets);
         return batch.targets;
       });
       return NextResponse.json({
@@ -172,13 +161,9 @@ export async function PUT(req: NextRequest) {
         count: imported.length,
       });
     } catch (err) {
-      console.error(
-        'Failed to import database:',
-        err instanceof Error ? err.message : 'Unknown error'
-      );
-      return NextResponse.json({ error: 'Server error importing database' }, { status: 500 });
+      return jsonError('Server error importing database', 500, err);
     }
   }
 
-  return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
+  return jsonError('Unknown action', 400);
 }

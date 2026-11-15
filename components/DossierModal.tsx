@@ -1,18 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ExternalLink,
   Shield,
-  Building,
-  Users,
-  CheckCircle2,
-  AlertTriangle,
   Copy,
   Check,
   FileDown,
   Edit2,
-  MapPin,
   Tag,
   Lock,
 } from 'lucide-react';
@@ -30,11 +25,17 @@ import {
   AstryxTableHeadCell,
 } from './astryx/Table';
 import {
+  HandleVerificationBadge,
+  TargetPriorityBadge,
+  TargetStatusBadge,
+} from './TargetBadges';
+import {
   formatPlatformUrl,
   generateForensicChecksum,
   generateDossierReport,
   PLATFORM_REGISTRY,
 } from '@/lib/osint-engine';
+import { copyToClipboard, downloadTextFile } from '@/lib/browser-utils';
 
 interface DossierModalProps {
   target: OsintTarget;
@@ -45,69 +46,80 @@ interface DossierModalProps {
 export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
   const [copiedHash, setCopiedHash] = useState(false);
   const [copiedReport, setCopiedReport] = useState(false);
+  const timersRef = useRef<{ hash?: ReturnType<typeof setTimeout>; report?: ReturnType<typeof setTimeout> }>({});
 
-  const checksum = generateForensicChecksum(target);
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      if (timers.hash) clearTimeout(timers.hash);
+      if (timers.report) clearTimeout(timers.report);
+    };
+  }, []);
 
-  const copyChecksum = async () => {
-    try {
-      await navigator.clipboard?.writeText(checksum);
+  const checksum = useMemo(() => generateForensicChecksum(target), [target]);
+
+  const handleCopyChecksum = async () => {
+    if (await copyToClipboard(checksum)) {
       setCopiedHash(true);
-      setTimeout(() => setCopiedHash(false), 2000);
-    } catch {
-      // ignore clipboard restrictions
+      if (timersRef.current.hash) clearTimeout(timersRef.current.hash);
+      timersRef.current.hash = setTimeout(() => setCopiedHash(false), 2000);
     }
   };
 
-  const copyFullReport = async () => {
-    try {
-      const report = generateDossierReport(target);
-      await navigator.clipboard?.writeText(report);
-      setCopiedReport(true);
-      setTimeout(() => setCopiedReport(false), 2000);
-    } catch {
-      // ignore clipboard restrictions
-    }
-  };
-
-  const downloadReport = () => {
+  const handleCopyFullReport = async () => {
     const report = generateDossierReport(target);
-    const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `DOSSIER_${target.alias.toUpperCase().replace(/[^A-Z0-9]/g, '_')}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+    if (await copyToClipboard(report)) {
+      setCopiedReport(true);
+      if (timersRef.current.report) clearTimeout(timersRef.current.report);
+      timersRef.current.report = setTimeout(() => setCopiedReport(false), 2000);
+    }
+  };
+
+  const handleDownloadReport = () => {
+    const report = generateDossierReport(target);
+    const safeAlias = target.alias.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+    downloadTextFile(report, `DOSSIER_${safeAlias}.txt`);
   };
 
   return (
     <AstryxModal
       isOpen={true}
       onClose={onClose}
-      size="xl"
+      size="4xl"
       title={`CLASSIFIED DOSSIER // ${target.alias}`}
       subtitle={`ID: ${target.id} • ZERO-BLOB STORAGE RECORD`}
       footer={
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full">
           <div className="flex items-center space-x-2 text-xs font-mono text-slate-400">
-            <Lock className="w-3.5 h-3.5 text-cyan-400" />
+            <Lock className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
             <span>Forensic Checksum:</span>
             <button
-              onClick={copyChecksum}
+              type="button"
+              onClick={handleCopyChecksum}
               className="text-cyan-400 hover:text-cyan-300 font-mono text-[11px] underline flex items-center space-x-1"
-              title="Click to copy SHA-256 fingerprint"
+              title="Click to copy checksum fingerprint"
             >
               <span>{checksum.slice(0, 16)}...</span>
-              {copiedHash ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              {copiedHash ? (
+                <Check className="w-3 h-3 text-emerald-400" />
+              ) : (
+                <Copy className="w-3 h-3" />
+              )}
             </button>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <AstryxButton
               variant="outline"
               size="sm"
-              icon={copiedReport ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              onClick={copyFullReport}
+              icon={
+                copiedReport ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )
+              }
+              onClick={handleCopyFullReport}
             >
               {copiedReport ? 'Copied' : 'Copy Plaintext'}
             </AstryxButton>
@@ -116,7 +128,7 @@ export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
               variant="outline"
               size="sm"
               icon={<FileDown className="w-3.5 h-3.5" />}
-              onClick={downloadReport}
+              onClick={handleDownloadReport}
             >
               Download TXT
             </AstryxButton>
@@ -144,25 +156,20 @@ export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
             size="xl"
           />
 
-          <div className="flex-1 space-y-2">
+          <div className="flex-1 min-w-0 w-full space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-mono text-xl font-bold text-slate-100">
-                {target.alias}
-              </h2>
+              <h2 className="font-mono text-xl font-bold text-slate-100">{target.alias}</h2>
               <AstryxBadge variant="subtle" color="cyan">
                 {target.category.toUpperCase()}
               </AstryxBadge>
-              <AstryxBadge variant="hairline" color="emerald" dot>
-                {target.status.toUpperCase()}
-              </AstryxBadge>
-              <AstryxBadge variant="subtle" color="amber">
-                PRIORITY: {target.priority.toUpperCase()}
-              </AstryxBadge>
+              <TargetStatusBadge status={target.status} />
+              <TargetPriorityBadge priority={target.priority} prefix />
             </div>
 
             {target.realName ? (
               <p className="font-mono text-sm text-slate-300">
-                Real Identity: <span className="text-slate-100 font-semibold">{target.realName}</span>
+                Real Identity:{' '}
+                <span className="text-slate-100 font-semibold">{target.realName}</span>
               </p>
             ) : (
               <p className="font-mono text-xs text-slate-500 italic">
@@ -170,23 +177,24 @@ export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
               </p>
             )}
 
-            {/* Target Direct Link Info */}
-            <div className="pt-2 text-[11px] font-mono text-slate-400 space-y-1">
+            <div className="pt-2 text-[11px] font-mono text-slate-400 space-y-1 min-w-0">
               {target.avatarUrl && (
-                <div className="flex items-center space-x-1.5 truncate">
-                  <span className="text-slate-500">Avatar URL:</span>
+                <div className="flex items-center space-x-1.5 min-w-0">
+                  <span className="text-slate-500 shrink-0">Avatar URL:</span>
                   <a
                     href={target.avatarUrl}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="text-cyan-400 hover:underline truncate"
+                    className="text-cyan-400 hover:underline truncate min-w-0"
                   >
                     {target.avatarUrl}
                   </a>
-                  <span className="text-[10px] text-emerald-400 shrink-0">(Direct Browser Link)</span>
+                  <span className="text-[10px] text-emerald-400 shrink-0">
+                    (Direct Browser Link)
+                  </span>
                 </div>
               )}
-              <div className="flex items-center space-x-4 text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-500">
                 <span>Created: {new Date(target.createdAt).toLocaleString()}</span>
                 <span>Updated: {new Date(target.updatedAt).toLocaleString()}</span>
               </div>
@@ -204,15 +212,21 @@ export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
             <div className="text-xs font-mono space-y-1.5">
               <div className="flex justify-between border-b border-[#121d33] pb-1">
                 <span className="text-slate-500">Organization:</span>
-                <span className="text-slate-200 font-medium">{target.organization || 'None declared'}</span>
+                <span className="text-slate-200 font-medium">
+                  {target.organization || 'None declared'}
+                </span>
               </div>
               <div className="flex justify-between border-b border-[#121d33] pb-1">
                 <span className="text-slate-500">Companies:</span>
-                <span className="text-slate-200">{target.companies.length > 0 ? target.companies.join(', ') : 'None'}</span>
+                <span className="text-slate-200">
+                  {target.companies.length > 0 ? target.companies.join(', ') : 'None'}
+                </span>
               </div>
               <div className="flex justify-between border-b border-[#121d33] pb-1">
                 <span className="text-slate-500">Syndicates / Groups:</span>
-                <span className="text-slate-200">{target.groups.length > 0 ? target.groups.join(', ') : 'None'}</span>
+                <span className="text-slate-200">
+                  {target.groups.length > 0 ? target.groups.join(', ') : 'None'}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Location:</span>
@@ -238,7 +252,9 @@ export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
                 ))}
               </div>
             ) : (
-              <p className="text-xs font-mono text-slate-500 italic">No classifier tags assigned.</p>
+              <p className="text-xs font-mono text-slate-500 italic">
+                No classifier tags assigned.
+              </p>
             )}
           </div>
         </div>
@@ -249,9 +265,7 @@ export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
             <h4 className="text-xs font-mono font-bold text-slate-200 uppercase tracking-wider">
               Identified Handle Slots ({target.handles.length})
             </h4>
-            <span className="text-[10px] font-mono text-slate-500">
-              Direct external endpoints
-            </span>
+            <span className="text-[10px] font-mono text-slate-500">Direct external endpoints</span>
           </div>
 
           {target.handles.length === 0 ? (
@@ -281,19 +295,7 @@ export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
                         {slot.value}
                       </AstryxTableCell>
                       <AstryxTableCell>
-                        {slot.verified === 'verified' ? (
-                          <AstryxBadge variant="hairline" color="emerald" dot>
-                            VERIFIED
-                          </AstryxBadge>
-                        ) : slot.verified === 'impersonator' ? (
-                          <AstryxBadge variant="hairline" color="rose" dot>
-                            IMPERSONATOR
-                          </AstryxBadge>
-                        ) : (
-                          <AstryxBadge variant="hairline" color="amber">
-                            SUSPECTED
-                          </AstryxBadge>
-                        )}
+                        <HandleVerificationBadge verified={slot.verified} />
                       </AstryxTableCell>
                       <AstryxTableCell className="text-right">
                         {url ? (
@@ -326,13 +328,17 @@ export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
                 Entity Relationships ({target.relationships.length})
               </h4>
               {target.relationships.length === 0 ? (
-                <p className="text-xs font-mono text-slate-500 italic">No inter-target connections linked.</p>
+                <p className="text-xs font-mono text-slate-500 italic">
+                  No inter-target connections linked.
+                </p>
               ) : (
                 <div className="space-y-1.5 text-xs font-mono">
                   {target.relationships.map((rel) => (
                     <div key={rel.id} className="p-2 rounded border border-[#121d33] bg-[#090e18]">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-100 font-semibold truncate">{rel.targetName}</span>
+                        <span className="text-slate-100 font-semibold truncate">
+                          {rel.targetName}
+                        </span>
                         <span className="text-[10px] text-cyan-400 uppercase shrink-0">
                           {rel.relationshipType.replace(/_/g, ' ')}
                         </span>
@@ -349,14 +355,20 @@ export function DossierModal({ target, onClose, onEdit }: DossierModalProps) {
                 Chronology &amp; Timeline ({target.timeline.length})
               </h4>
               {target.timeline.length === 0 ? (
-                <p className="text-xs font-mono text-slate-500 italic">No timeline entries recorded.</p>
+                <p className="text-xs font-mono text-slate-500 italic">
+                  No timeline entries recorded.
+                </p>
               ) : (
                 <div className="space-y-1.5 text-xs font-mono">
                   {target.timeline.map((item) => (
                     <div key={item.id} className="p-2 rounded border border-[#121d33] bg-[#090e18]">
                       <div className="text-[10px] text-amber-300">{item.date}</div>
                       <div className="text-slate-200 mt-0.5">{item.event}</div>
-                      {item.source && <div className="text-[10px] text-slate-500 mt-0.5">Source: {item.source}</div>}
+                      {item.source && (
+                        <div className="text-[10px] text-slate-500 mt-0.5">
+                          Source: {item.source}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

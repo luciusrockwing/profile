@@ -1,20 +1,15 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import {
-  FileText,
-  Copy,
-  Check,
-  FileDown,
-  Shield,
-  Lock,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FileText, Copy, Check, FileDown, Lock } from 'lucide-react';
 import { OsintTarget } from '@/lib/osint-types';
 import { generateDossierReport, generateForensicChecksum } from '@/lib/osint-engine';
+import { copyToClipboard, downloadTextFile } from '@/lib/browser-utils';
 import { AstryxButton } from './astryx/Button';
 import { AstryxSelect } from './astryx/Select';
 import { AstryxBadge } from './astryx/Badge';
 import { AstryxCard, AstryxCardHeader, AstryxCardBody, AstryxCardFooter } from './astryx/Card';
+import { TargetPriorityBadge, TargetStatusBadge } from './TargetBadges';
 
 interface ReportsViewProps {
   targets: OsintTarget[];
@@ -22,10 +17,15 @@ interface ReportsViewProps {
 }
 
 export function ReportsView({ targets, onSelectTarget }: ReportsViewProps) {
-  const [selectedTargetId, setSelectedTargetId] = useState<string>(
-    targets[0]?.id || ''
-  );
+  const [selectedTargetId, setSelectedTargetId] = useState<string>(targets[0]?.id || '');
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const selectedTarget = useMemo(() => {
     return targets.find((t) => t.id === selectedTargetId) || targets[0] || null;
@@ -42,24 +42,20 @@ export function ReportsView({ targets, onSelectTarget }: ReportsViewProps) {
   }, [selectedTarget]);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard?.writeText(reportText);
+    if (await copyToClipboard(reportText)) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // ignore clipboard restrictions in headless/iframe contexts
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
     }
   };
 
   const handleDownload = () => {
     if (!selectedTarget) return;
-    const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `OSINT_REPORT_${selectedTarget.alias.toUpperCase()}_${new Date().toISOString().slice(0, 10)}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const safeAlias = selectedTarget.alias.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+    downloadTextFile(
+      reportText,
+      `OSINT_REPORT_${safeAlias}_${new Date().toISOString().slice(0, 10)}.txt`
+    );
   };
 
   return (
@@ -73,17 +69,17 @@ export function ReportsView({ targets, onSelectTarget }: ReportsViewProps) {
               FORENSIC INVESTIGATION REPORTS
             </h2>
             <AstryxBadge variant="hairline" color="emerald" dot>
-              SHA-256 SIGNED
+              CHECKSUM SIGNED
             </AstryxBadge>
           </div>
           <p className="text-xs font-mono text-slate-400 mt-1">
-            Generate printable, cryptographic-checksummed intelligence briefs from stored target data
+            Generate printable, deterministic checksummed intelligence briefs from stored target data
           </p>
         </div>
 
-        {/* Target Select Dropdown */}
         <div className="flex items-center space-x-2 w-full sm:w-72">
           <AstryxSelect
+            aria-label="Select target for report"
             value={selectedTarget?.id || ''}
             onChange={(e) => setSelectedTargetId(e.target.value)}
             options={targets.map((t) => ({
@@ -96,7 +92,6 @@ export function ReportsView({ targets, onSelectTarget }: ReportsViewProps) {
 
       {selectedTarget ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column: Quick Case Summary Card */}
           <div className="space-y-4">
             <AstryxCard>
               <AstryxCardHeader
@@ -118,15 +113,11 @@ export function ReportsView({ targets, onSelectTarget }: ReportsViewProps) {
                 </div>
                 <div className="flex justify-between border-b border-[#121d33] pb-2">
                   <span className="text-slate-500">Status:</span>
-                  <AstryxBadge variant="hairline" color="emerald" dot>
-                    {selectedTarget.status.toUpperCase()}
-                  </AstryxBadge>
+                  <TargetStatusBadge status={selectedTarget.status} />
                 </div>
                 <div className="flex justify-between border-b border-[#121d33] pb-2">
                   <span className="text-slate-500">Priority:</span>
-                  <span className="text-amber-400 font-semibold">
-                    {selectedTarget.priority.toUpperCase()}
-                  </span>
+                  <TargetPriorityBadge priority={selectedTarget.priority} />
                 </div>
                 <div className="flex justify-between border-b border-[#121d33] pb-2">
                   <span className="text-slate-500">Handle Slots:</span>
@@ -136,18 +127,17 @@ export function ReportsView({ targets, onSelectTarget }: ReportsViewProps) {
                 </div>
                 <div className="flex justify-between border-b border-[#121d33] pb-2">
                   <span className="text-slate-500">Organizations:</span>
-                  <span className="text-slate-200">
-                    {selectedTarget.organization || 'None'}
-                  </span>
+                  <span className="text-slate-200">{selectedTarget.organization || 'None'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Companies:</span>
                   <span className="text-slate-200">
-                    {selectedTarget.companies.length > 0 ? selectedTarget.companies.join(', ') : 'None'}
+                    {selectedTarget.companies.length > 0
+                      ? selectedTarget.companies.join(', ')
+                      : 'None'}
                   </span>
                 </div>
 
-                {/* Checksum display */}
                 <div className="p-2.5 rounded border border-[#16233b] bg-[#070b14] mt-2 space-y-1">
                   <div className="flex items-center space-x-1 text-[10px] text-cyan-400">
                     <Lock className="w-3 h-3" />
@@ -172,7 +162,6 @@ export function ReportsView({ targets, onSelectTarget }: ReportsViewProps) {
             </AstryxCard>
           </div>
 
-          {/* Right Column: Full Plaintext Report Preview */}
           <div className="lg:col-span-2">
             <AstryxCard>
               <AstryxCardHeader
@@ -183,7 +172,13 @@ export function ReportsView({ targets, onSelectTarget }: ReportsViewProps) {
                     <AstryxButton
                       variant="outline"
                       size="sm"
-                      icon={copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      icon={
+                        copied ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )
+                      }
                       onClick={handleCopy}
                     >
                       {copied ? 'Copied' : 'Copy'}

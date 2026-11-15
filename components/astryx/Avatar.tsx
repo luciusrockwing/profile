@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { User, Building2, Users, Shield } from 'lucide-react';
 import { TargetCategory, TargetStatus } from '@/lib/osint-types';
+import { isValidHttpUrl } from '@/lib/osint-engine';
 
 export interface AstryxAvatarProps {
   src?: string;
@@ -79,7 +80,7 @@ export function AstryxAvatar({
   };
 
   const ringClass = resolvedStatus ? ringStyles[resolvedStatus] || '' : '';
-  const hasValidUrl = src && src.trim().startsWith('http');
+  const hasValidUrl = isValidHttpUrl(src);
 
   if (!hasValidUrl || imageError) {
     return (

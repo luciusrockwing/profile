@@ -13,7 +13,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { OsintTarget } from '@/lib/osint-types';
-import { MAX_DATABASE_BYTES, validateImportBatch } from '@/lib/osint-engine';
+import {
+  computeTargetMetrics,
+  MAX_DATABASE_BYTES,
+  validateImportBatch,
+} from '@/lib/osint-engine';
+import { downloadTextFile } from '@/lib/browser-utils';
 import { AstryxButton } from './astryx/Button';
 import { AstryxBadge } from './astryx/Badge';
 import { AstryxCard, AstryxCardHeader, AstryxCardBody, AstryxCardFooter } from './astryx/Card';
@@ -40,34 +45,19 @@ export function DataManagementView({
   const [pendingImportTargets, setPendingImportTargets] = useState<OsintTarget[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Compute storage statistics safely
-  const totalHandles = targets.reduce(
-    (acc, t) => acc + (Array.isArray(t.handles) ? t.handles.length : 0),
-    0
-  );
-  const totalCompanies = targets.reduce(
-    (acc, t) => acc + (Array.isArray(t.companies) ? t.companies.length : 0),
-    0
-  );
-  const totalGroups = targets.reduce(
-    (acc, t) => acc + (Array.isArray(t.groups) ? t.groups.length : 0),
-    0
-  );
+  const metrics = computeTargetMetrics(targets);
+  const totalHandles = metrics.totalHandles;
+  const totalCompanies = metrics.totalCompanies;
+  const totalGroups = metrics.totalGroups;
+  const jsonSizeKb = (metrics.payloadBytes / 1024).toFixed(2);
 
-  // Approximate JSON byte size
-  const jsonSizeEstimateBytes = new TextEncoder().encode(JSON.stringify(targets)).length;
-  const jsonSizeKb = (jsonSizeEstimateBytes / 1024).toFixed(2);
-
-  // Export JSON with deferred ObjectURL cleanup
   const handleExportJson = () => {
     const jsonStr = JSON.stringify(targets, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `specter_osint_backup_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadTextFile(
+      jsonStr,
+      `specter_osint_backup_${new Date().toISOString().slice(0, 10)}.json`,
+      'application/json'
+    );
     setStatusMessage({
       type: 'success',
       text: `Successfully exported ${targets.length} target dossiers (${jsonSizeKb} KB).`,

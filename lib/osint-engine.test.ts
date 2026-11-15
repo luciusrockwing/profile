@@ -15,6 +15,10 @@ import {
   containsBase64Blob,
   normalizeAndValidateTarget,
   validateImportBatch,
+  sortTargets,
+  computeTargetMetrics,
+  normalizeTagList,
+  isValidHttpUrl,
 } from './osint-engine';
 import { OsintTarget } from './osint-types';
 
@@ -450,6 +454,31 @@ test('validateImportBatch rejects duplicate IDs, oversized payloads, and cleans 
     assert.equal(cleanCheck.targets[0].relationships[0].targetId, 't2');
     assert.equal(cleanCheck.targets[0].relationships[0].targetName, 'BetaCurrent');
   }
+});
+
+test('sortTargets, computeTargetMetrics, normalizeTagList, and isValidHttpUrl behave deterministically', () => {
+  const byAlias = sortTargets([sampleTarget1, sampleTarget2], 'alias');
+  assert.deepEqual(
+    byAlias.map((t) => t.alias),
+    ['CipherFox', 'NullPhantom']
+  );
+
+  const byPriority = sortTargets([sampleTarget2, sampleTarget1], 'priority');
+  assert.deepEqual(
+    byPriority.map((t) => t.alias),
+    ['NullPhantom', 'CipherFox']
+  );
+
+  const metrics = computeTargetMetrics([sampleTarget1, sampleTarget2]);
+  assert.equal(metrics.targetCount, 2);
+  assert.equal(metrics.uniqueCompanyCount, 2);
+  assert.equal(metrics.totalHandles, 5);
+  assert.ok(metrics.payloadBytes > 100);
+
+  assert.deepEqual(normalizeTagList('Phishing, #phishing, FinOps, '), ['#phishing', '#finops']);
+  assert.equal(isValidHttpUrl('https://example.com/a.jpg'), true);
+  assert.equal(isValidHttpUrl('javascript:alert(1)'), false);
+  assert.equal(isValidHttpUrl('httpsnotvalid'), false);
 });
 
 

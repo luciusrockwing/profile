@@ -19,7 +19,19 @@ import {
   TimelineEvent,
   RelationshipType,
 } from '@/lib/osint-types';
-import { PLATFORM_REGISTRY, validateAvatarUrl } from '@/lib/osint-engine';
+import {
+  HANDLE_VERIFICATIONS,
+  normalizeStringArray,
+  normalizeTagList,
+  PLATFORM_REGISTRY,
+  PLATFORM_SELECT_OPTIONS,
+  RELATIONSHIP_TYPES,
+  SAMPLE_AVATAR_LINKS,
+  TARGET_CATEGORIES,
+  TARGET_PRIORITIES,
+  TARGET_STATUSES,
+  validateAvatarUrl,
+} from '@/lib/osint-engine';
 import { AstryxButton } from './astryx/Button';
 import { AstryxInput } from './astryx/Input';
 import { AstryxSelect } from './astryx/Select';
@@ -32,13 +44,6 @@ interface TargetFormProps {
   onSave: (target: OsintTarget) => Promise<void>;
   onCancel: () => void;
 }
-
-const SAMPLE_AVATAR_LINKS = [
-  { label: 'Analyst Profile', url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=256&auto=format&fit=crop&q=80' },
-  { label: 'Executive Female', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=256&auto=format&fit=crop&q=80' },
-  { label: 'Corporate HQ', url: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=256&auto=format&fit=crop&q=80' },
-  { label: 'Abstract Syndicate', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=256&auto=format&fit=crop&q=80' },
-];
 
 export function TargetForm({
   initialTarget,
@@ -187,27 +192,9 @@ export function TargetForm({
     setIsSubmitting(true);
 
     try {
-      // Process and normalize tags (trimmed, lowercase, # prefixed, deduplicated)
-      const cleanTags = Array.from(
-        new Set(
-          tagInput
-            .split(',')
-            .map((t) => t.trim().toLowerCase())
-            .filter(Boolean)
-            .map((t) => (t.startsWith('#') ? t : `#${t}`))
-        )
-      );
-
-      // Process companies & groups
-      const cleanCompanies = companyInput
-        .split(',')
-        .map((c) => c.trim())
-        .filter(Boolean);
-
-      const cleanGroups = groupInput
-        .split(',')
-        .map((g) => g.trim())
-        .filter(Boolean);
+      const cleanTags = normalizeTagList(tagInput);
+      const cleanCompanies = normalizeStringArray(companyInput.split(','));
+      const cleanGroups = normalizeStringArray(groupInput.split(','));
 
       // Filter out empty handles
       const validHandles = handles.filter((h) => h.value.trim() !== '');
@@ -348,39 +335,21 @@ export function TargetForm({
                 label="Target Category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as TargetCategory)}
-                options={[
-                  { value: 'individual', label: 'Individual Person' },
-                  { value: 'company', label: 'Company / Corporate' },
-                  { value: 'syndicate', label: 'Syndicate / Group' },
-                  { value: 'asset', label: 'Asset / Infrastructure' },
-                  { value: 'unknown', label: 'Unknown / Unclassified' },
-                ]}
+                options={TARGET_CATEGORIES}
               />
 
               <AstryxSelect
                 label="Surveillance Status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as TargetStatus)}
-                options={[
-                  { value: 'active', label: 'Active Investigation' },
-                  { value: 'surveillance', label: 'Under Surveillance' },
-                  { value: 'monitored', label: 'Monitored (Passive)' },
-                  { value: 'flagged', label: 'Flagged High Risk' },
-                  { value: 'cold', label: 'Cold Lead' },
-                  { value: 'archived', label: 'Archived Dossier' },
-                ]}
+                options={TARGET_STATUSES}
               />
 
               <AstryxSelect
                 label="Priority Level"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TargetPriority)}
-                options={[
-                  { value: 'critical', label: 'Priority 1 - Critical' },
-                  { value: 'high', label: 'Priority 2 - High' },
-                  { value: 'medium', label: 'Priority 3 - Medium' },
-                  { value: 'low', label: 'Priority 4 - Low' },
-                ]}
+                options={TARGET_PRIORITIES}
               />
             </div>
 
@@ -448,22 +417,21 @@ export function TargetForm({
                     >
                       <div className="w-full sm:w-40">
                         <AstryxSelect
+                          aria-label="Slot platform"
                           value={slot.platform}
                           onChange={(e) =>
                             updateHandleSlot(slot.id, {
                               platform: e.target.value as SocialPlatform,
                             })
                           }
-                          options={Object.entries(PLATFORM_REGISTRY).map(([key, val]) => ({
-                            value: key,
-                            label: val.name,
-                          }))}
+                          options={PLATFORM_SELECT_OPTIONS}
                         />
                       </div>
 
                       {slot.platform === 'custom' && (
                         <div className="w-full sm:w-32">
                           <AstryxInput
+                            aria-label="Custom platform label"
                             value={slot.customLabel || ''}
                             onChange={(e) =>
                               updateHandleSlot(slot.id, { customLabel: e.target.value })
@@ -475,27 +443,28 @@ export function TargetForm({
 
                       <div className="flex-1">
                         <AstryxInput
+                          aria-label="Handle or identifier"
                           value={slot.value}
                           onChange={(e) =>
                             updateHandleSlot(slot.id, { value: e.target.value })
                           }
-                          placeholder={PLATFORM_REGISTRY[slot.platform]?.placeholder || 'Handle / Username / Identifier'}
+                          placeholder={
+                            PLATFORM_REGISTRY[slot.platform]?.placeholder ||
+                            'Handle / Username / Identifier'
+                          }
                         />
                       </div>
 
                       <div className="w-full sm:w-32">
                         <AstryxSelect
+                          aria-label="Handle verification status"
                           value={slot.verified}
                           onChange={(e) =>
                             updateHandleSlot(slot.id, {
                               verified: e.target.value as 'verified' | 'suspected' | 'impersonator',
                             })
                           }
-                          options={[
-                            { value: 'verified', label: 'Verified' },
-                            { value: 'suspected', label: 'Suspected' },
-                            { value: 'impersonator', label: 'Impersonator' },
-                          ]}
+                          options={HANDLE_VERIFICATIONS}
                         />
                       </div>
 
@@ -570,6 +539,7 @@ export function TargetForm({
 
                       <div className="w-full sm:w-52">
                         <AstryxSelect
+                          aria-label="Relationship type"
                           value={rel.relationshipType}
                           onChange={(e) => {
                             setRelationships(
@@ -583,15 +553,7 @@ export function TargetForm({
                               )
                             );
                           }}
-                          options={[
-                            { value: 'collaborator', label: 'Collaborator' },
-                            { value: 'member_of', label: 'Member Of' },
-                            { value: 'operates', label: 'Operates' },
-                            { value: 'aliases_as', label: 'Aliases As' },
-                            { value: 'parent_company_of', label: 'Parent Company Of' },
-                            { value: 'shared_infrastructure', label: 'Shared Infrastructure' },
-                            { value: 'reported_associate', label: 'Reported Associate' },
-                          ]}
+                          options={RELATIONSHIP_TYPES}
                         />
                       </div>
 
