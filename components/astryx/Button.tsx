@@ -34,31 +34,30 @@ export const AstryxButton = forwardRef<HTMLButtonElement, AstryxButtonProps>(
     const isBusy = isLoading || loading;
     const resolvedLeftIcon = icon || leftIcon;
 
-    // Astryx button variants
     const variantStyles = {
       primary:
-        'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold border border-cyan-400/30 shadow-sm shadow-cyan-500/20 active:translate-y-[0.5px]',
+        'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold border border-cyan-300/40 active:scale-[0.99]',
       secondary:
-        'bg-[#0c1424] hover:bg-[#121d33] text-slate-200 border border-[#1e2d4d] active:translate-y-[0.5px]',
+        'bg-[#111d34]/75 hover:bg-[#182744]/85 text-white font-medium border border-white/12 backdrop-blur-md active:scale-[0.99]',
       destructive:
-        'bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/80 active:translate-y-[0.5px]',
+        'bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 font-medium border border-rose-400/35 backdrop-blur-md active:scale-[0.99]',
       ghost:
-        'bg-transparent hover:bg-[#0c1424] text-slate-400 hover:text-slate-100 border border-transparent',
+        'bg-transparent hover:bg-white/[0.07] text-white/75 hover:text-white font-medium border border-transparent',
       outline:
-        'bg-transparent hover:bg-cyan-950/30 text-cyan-400 border border-cyan-500/40 hover:border-cyan-400 active:translate-y-[0.5px]',
+        'bg-[#091122]/60 hover:bg-cyan-500/15 text-cyan-300 font-medium border border-cyan-400/30 hover:border-cyan-300/55 backdrop-blur-md active:scale-[0.99]',
     };
 
     const sizeStyles = {
-      sm: 'text-xs px-2.5 py-1 gap-1.5 rounded',
-      md: 'text-xs px-3.5 py-1.5 gap-2 rounded-md',
-      lg: 'text-sm px-4 py-2 gap-2.5 rounded-md font-semibold',
+      sm: 'text-xs px-3 py-1.5 min-h-[34px] gap-1.5 rounded-xl',
+      md: 'text-xs px-4 py-2 min-h-[38px] gap-2 rounded-xl',
+      lg: 'text-sm px-5 py-2.5 min-h-[42px] gap-2 rounded-2xl font-semibold',
     };
 
     return (
       <button
         ref={ref}
         disabled={disabled || isBusy}
-        className={`inline-flex items-center justify-center font-mono whitespace-nowrap shrink-0 transition-all duration-150 select-none disabled:opacity-50 disabled:pointer-events-none ${variantStyles[variant]} ${sizeStyles[size]} ${FOCUS_RING} ${className}`}
+        className={`inline-flex items-center justify-center font-sans whitespace-nowrap shrink-0 transition-all duration-200 ease-out select-none cursor-pointer disabled:opacity-50 disabled:pointer-events-none ${variantStyles[variant]} ${sizeStyles[size]} ${FOCUS_RING} ${className}`}
         {...props}
       >
         {isBusy ? (

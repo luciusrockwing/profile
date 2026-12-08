@@ -3,15 +3,17 @@
 import React from 'react';
 import { HandleVerification, TargetPriority, TargetStatus } from '@/lib/osint-types';
 import {
-  PRIORITY_BADGE_CONFIG,
   STATUS_BADGE_CONFIG,
   VERIFICATION_BADGE_CONFIG,
 } from '@/lib/osint-engine';
 import { AstryxBadge } from './astryx/Badge';
 
+const toTitleLabel = (raw: string) =>
+  raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+
 export function TargetStatusBadge({ status }: { status: TargetStatus }) {
   const cfg = STATUS_BADGE_CONFIG[status] ?? {
-    label: String(status).toUpperCase(),
+    label: String(status),
     color: 'slate' as const,
     variant: 'hairline' as const,
     dot: false,
@@ -19,7 +21,7 @@ export function TargetStatusBadge({ status }: { status: TargetStatus }) {
 
   return (
     <AstryxBadge variant={cfg.variant} color={cfg.color} dot={cfg.dot}>
-      {cfg.label}
+      {toTitleLabel(cfg.label)}
     </AstryxBadge>
   );
 }
@@ -31,15 +33,26 @@ export function TargetPriorityBadge({
   priority: TargetPriority;
   prefix?: boolean;
 }) {
-  const cfg = PRIORITY_BADGE_CONFIG[priority] ?? {
-    label: String(priority).toUpperCase(),
-    color: 'slate' as const,
-    variant: 'subtle' as const,
+  const colorMap: Record<TargetPriority, 'rose' | 'amber' | 'slate'> = {
+    critical: 'rose',
+    high: 'amber',
+    medium: 'slate',
+    low: 'slate',
+  };
+  const labelMap: Record<TargetPriority, string> = {
+    critical: 'P1 Critical',
+    high: 'P2 High',
+    medium: 'P3 Medium',
+    low: 'P4 Low',
   };
 
   return (
-    <AstryxBadge variant={cfg.variant} color={cfg.color}>
-      {prefix ? `PRIORITY: ${priority.toUpperCase()}` : cfg.label}
+    <AstryxBadge
+      variant="unboxed"
+      color={colorMap[priority] ?? 'slate'}
+      className="text-[11px] font-mono tabular-nums"
+    >
+      {prefix ? `Priority: ${labelMap[priority] ?? toTitleLabel(priority)}` : labelMap[priority] ?? toTitleLabel(priority)}
     </AstryxBadge>
   );
 }
@@ -49,7 +62,7 @@ export function HandleVerificationBadge({ verified }: { verified: HandleVerifica
 
   return (
     <AstryxBadge variant={cfg.variant} color={cfg.color} dot={cfg.dot}>
-      {cfg.label}
+      {toTitleLabel(cfg.label)}
     </AstryxBadge>
   );
 }

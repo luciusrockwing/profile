@@ -21,30 +21,31 @@ Under no circumstances may an agent store, upload, or process binary image files
 ```
 ├── app/
 │   ├── api/profiles/route.ts      # REST API: GET, POST, DELETE, PUT (import/reset)
-│   ├── layout.tsx                 # Root layout with dark cyber theme
-│   ├── not-found.tsx              # App Router 404 handler
-│   ├── page.tsx                   # Main state orchestration & view switcher
-│   └── globals.css                # Tailwind CSS imports & animations
+│   ├── layout.tsx                 # Root layout (system-ui + JetBrains Mono telemetry font)
+│   ├── not-found.tsx              # App Router 404 frosted glass card handler
+│   ├── page.tsx                   # Main state orchestration & MotionConfig wrapper
+│   └── globals.css                # Tailwind v4 tokens, #0d172a->#04070e midnight gradient & scrollbars
 ├── components/
-│   ├── astryx/                    # Meta Astryx design system primitives
-│   │   ├── tokens.ts              # Theme palette (cyan #06b6d4, emerald #10b981)
-│   │   ├── Button.tsx             # AstryxButton (primary, secondary, outline, ghost)
-│   │   ├── Card.tsx               # AstryxCard, AstryxCardHeader, AstryxCardBody, AstryxCardFooter
-│   │   ├── Badge.tsx              # AstryxBadge (hairline, subtle, unboxed with dot)
-│   │   ├── Input.tsx              # AstryxInput (with leftIcon and actionSlot)
-│   │   ├── Select.tsx             # AstryxSelect (accessible styled dropdown)
-│   │   ├── Modal.tsx              # AstryxModal (dialog with backdrop blur)
-│   │   ├── Drawer.tsx             # AstryxDrawer (slide-in entity inspector)
-│   │   ├── Table.tsx              # AstryxTable, AstryxTableRow, AstryxTableCell
+│   ├── astryx/                    # Astryx design system (iOS Weather midnight frosted-glass primitives)
+│   │   ├── tokens.ts              # Midnight-glass tokens (near-obsidian sky, #0b1426/70 glass, #06b6d4 cyan)
+│   │   ├── Button.tsx             # AstryxButton (cyan primary, frosted glass secondary/outline/ghost)
+│   │   ├── Card.tsx               # AstryxCard, AstryxCardHeader, AstryxCardBody, AstryxCardFooter (20px glass)
+│   │   ├── Badge.tsx              # AstryxBadge (frosted semantic hairline, subtle, unboxed with dot)
+│   │   ├── Input.tsx              # AstryxInput (rounded translucent glass field with leftIcon and actionSlot)
+│   │   ├── Select.tsx             # AstryxSelect (accessible translucent glass dropdown)
+│   │   ├── SegmentedControl.tsx   # AstryxSegmentedControl (iOS frosted capsule segmented filter)
+│   │   ├── Modal.tsx              # AstryxModal (spring-animated iOS sheet with top grabber & backdrop blur)
+│   │   ├── Drawer.tsx             # AstryxDrawer (spring-animated iOS floating inspector sheet)
+│   │   ├── Table.tsx              # AstryxTable, AstryxTableRow, AstryxTableCell (hairline glass rows)
 │   │   └── Avatar.tsx             # AstryxAvatar (zero-storage native image loader)
-│   ├── EntityGraphView.tsx        # Force-directed interactive canvas graph
-│   ├── ProfilesDashboard.tsx      # Target cards grid with search, filter, tags
-│   ├── TargetCard.tsx             # High-density dossier card
-│   ├── TargetForm.tsx             # Dossier editor with slot management
-│   ├── DossierModal.tsx           # Full dossier inspection & checksum view
-│   ├── ReportsView.tsx            # Formatted plaintext audit brief generator
-│   ├── DataManagementView.tsx     # Storage telemetry, JSON export/import & reset
-│   └── Navbar.tsx                 # Top telemetry header & tab navigation
+│   ├── EntityGraphView.tsx        # Full-bleed force-directed graph over gradient with frosted HUD chips
+│   ├── ProfilesDashboard.tsx      # Weather-hero metric block, segmented filter & frosted card grid
+│   ├── TargetCard.tsx             # Weather metric dossier card with hairline handle rows
+│   ├── TargetForm.tsx             # Sheet-style dossier editor with grouped frosted glass sections
+│   ├── DossierModal.tsx           # iOS sheet inspection with 2-column Weather details grid & checksum
+│   ├── ReportsView.tsx            # Stacked frosted glass cards & deterministic audit brief generator
+│   ├── DataManagementView.tsx     # Weather-style telemetry tiles, JSON export/import & reset
+│   └── Navbar.tsx                 # Sticky frosted glass toolbar, pill nav & cyan primary CTA
 ├── data/
 │   └── targets.json               # Canonical persistent database store
 ├── lib/
@@ -142,6 +143,6 @@ export interface SocialHandleSlot {
 ## 7. AI Agent Guardrails
 
 - **NEVER** edit files in `node_modules` or `.next`.
-- **NEVER** introduce external CSS frameworks; use existing Tailwind CSS tokens and Meta Astryx primitives in `components/astryx/`.
+- **NEVER** introduce external CSS frameworks; use existing Tailwind CSS tokens and the Weather-iOS midnight frosted-glass Astryx primitives in `components/astryx/` (near-obsidian `#0d172a->#04070e` gradient backdrop, dark-tinted `#0b1426/70` glass surfaces, `1px` `white/10` hairlines, `#06b6d4` cyan accent, semantic-only status tones, and `motion` springs honoring `prefers-reduced-motion`).
 - **NEVER** store avatar images on the server filesystem.
 - **ALWAYS** run `npm run lint` and `npx tsx --test lib/osint-engine.test.ts` after making codebase changes.

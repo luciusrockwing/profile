@@ -23,7 +23,6 @@ export function AstryxBadge({
   className = '',
   ...props
 }: AstryxBadgeProps) {
-  // Normalize color and styleType
   let resolvedColor: AstryxBadgeColor = 'slate';
   let resolvedStyle: AstryxBadgeVariant = 'hairline';
 
@@ -57,42 +56,42 @@ export function AstryxBadge({
     cyan: 'bg-cyan-400',
     amber: 'bg-amber-400',
     rose: 'bg-rose-400',
-    slate: 'bg-slate-400',
+    slate: 'bg-white/60',
     purple: 'bg-purple-400',
   };
 
   const styleTypeClasses: Record<AstryxBadgeVariant, Record<AstryxBadgeColor, string>> = {
     hairline: {
-      emerald: 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/30',
-      cyan: 'bg-cyan-950/60 text-cyan-300 border border-cyan-500/30',
-      amber: 'bg-amber-950/60 text-amber-300 border border-amber-500/30',
-      rose: 'bg-rose-950/60 text-rose-300 border border-rose-500/30',
-      slate: 'bg-[#0c1424] text-slate-300 border border-[#1e2d4d]',
-      purple: 'bg-purple-950/60 text-purple-300 border border-purple-500/30',
+      emerald: 'bg-emerald-500/18 text-emerald-100 border border-emerald-400/35',
+      cyan: 'bg-cyan-500/18 text-cyan-100 border border-cyan-400/35',
+      amber: 'bg-amber-500/18 text-amber-100 border border-amber-400/35',
+      rose: 'bg-rose-500/20 text-rose-100 border border-rose-400/35',
+      slate: 'bg-[#0e172a]/80 text-white/85 border border-white/12',
+      purple: 'bg-purple-500/18 text-purple-100 border border-purple-400/35',
     },
     subtle: {
-      emerald: 'bg-emerald-950/40 text-emerald-400',
-      cyan: 'bg-cyan-950/40 text-cyan-400',
-      amber: 'bg-amber-950/40 text-amber-400',
-      rose: 'bg-rose-950/40 text-rose-400',
-      slate: 'bg-[#0f172a] text-slate-300',
-      purple: 'bg-purple-950/40 text-purple-400',
+      emerald: 'bg-emerald-500/15 text-emerald-200',
+      cyan: 'bg-cyan-500/15 text-cyan-200',
+      amber: 'bg-amber-500/15 text-amber-200',
+      rose: 'bg-rose-500/18 text-rose-200',
+      slate: 'bg-[#0e172a]/70 text-white/80',
+      purple: 'bg-purple-500/15 text-purple-200',
     },
     unboxed: {
-      emerald: 'text-emerald-400 bg-transparent p-0',
-      cyan: 'text-cyan-400 bg-transparent p-0',
-      amber: 'text-amber-400 bg-transparent p-0',
-      rose: 'text-rose-400 bg-transparent p-0',
-      slate: 'text-slate-400 bg-transparent p-0',
-      purple: 'text-purple-400 bg-transparent p-0',
+      emerald: 'text-emerald-300 bg-transparent p-0',
+      cyan: 'text-cyan-300 bg-transparent p-0',
+      amber: 'text-amber-300 bg-transparent p-0',
+      rose: 'text-rose-300 bg-transparent p-0',
+      slate: 'text-white/65 bg-transparent p-0',
+      purple: 'text-purple-300 bg-transparent p-0',
     },
   };
 
-  const padClass = resolvedStyle === 'unboxed' ? '' : 'px-2 py-0.5 rounded text-[11px]';
+  const padClass = resolvedStyle === 'unboxed' ? '' : 'px-2.5 py-0.5 rounded-full text-[11px]';
 
   return (
     <span
-      className={`inline-flex items-center font-mono font-medium tracking-tight whitespace-nowrap select-none ${padClass} ${styleTypeClasses[resolvedStyle][resolvedColor]} ${className}`}
+      className={`inline-flex items-center font-sans font-medium whitespace-nowrap select-none ${padClass} ${styleTypeClasses[resolvedStyle][resolvedColor]} ${className}`}
       {...props}
     >
       {showDot && (

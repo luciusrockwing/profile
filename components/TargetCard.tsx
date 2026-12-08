@@ -3,16 +3,11 @@
 import React from 'react';
 import {
   ExternalLink,
-  Shield,
-  Building,
-  Users as UsersIcon,
   CheckCircle2,
   AlertTriangle,
   FileText,
   Edit2,
   Trash2,
-  MapPin,
-  Tag,
 } from 'lucide-react';
 import { OsintTarget } from '@/lib/osint-types';
 import { AstryxAvatar } from './astryx/Avatar';
@@ -32,18 +27,25 @@ interface TargetCardProps {
   onDelete: (id: string) => void;
 }
 
+const MAX_VISIBLE_HANDLES = 4;
+
 export function TargetCard({
   target,
   onSelect,
   onEdit,
   onDelete,
 }: TargetCardProps) {
+  const categoryLabel =
+    target.category.charAt(0).toUpperCase() + target.category.slice(1);
+  const visibleHandles = target.handles.slice(0, MAX_VISIBLE_HANDLES);
+  const hiddenHandleCount = Math.max(0, target.handles.length - MAX_VISIBLE_HANDLES);
+
   return (
     <AstryxCard hoverable className="flex flex-col justify-between group">
-      <AstryxCardBody className="space-y-3.5">
-        {/* Top Header Row */}
+      <AstryxCardBody className="space-y-4">
+        {/* Top Header Row: wrap long aliases cleanly without crushing */}
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center space-x-3 min-w-0">
+          <div className="flex items-start space-x-3 min-w-0 flex-1">
             <AstryxAvatar
               src={target.avatarUrl}
               alt={target.alias}
@@ -51,75 +53,94 @@ export function TargetCard({
               status={target.status}
               size="md"
             />
-            <div className="min-w-0">
-              <div className="flex items-center space-x-2">
-                <button
-                  type="button"
-                  onClick={() => onSelect(target)}
-                  className="font-mono font-bold text-slate-100 hover:text-cyan-400 cursor-pointer truncate text-base text-left transition-colors"
-                  title="Click to view full dossier"
-                >
-                  {target.alias}
-                </button>
-                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border border-[#1e2d4d] bg-[#0c1424] text-slate-400">
-                  {target.category}
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => onSelect(target)}
+                className="font-sans font-semibold text-white hover:text-cyan-300 cursor-pointer text-base text-left leading-snug break-words transition-colors duration-200"
+                title="Click to view full dossier"
+              >
+                {target.alias}
+              </button>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs">
+                <span className="font-sans text-white/70 truncate">
+                  {target.realName || 'Identity unconfirmed'}
                 </span>
+                <span className="text-white/35">·</span>
+                <span className="font-sans text-white/60">{categoryLabel}</span>
               </div>
-              {target.realName ? (
-                <p className="text-xs text-slate-400 font-mono truncate">{target.realName}</p>
-              ) : (
-                <p className="text-xs text-slate-600 font-mono italic">[Identity Unconfirmed]</p>
-              )}
             </div>
           </div>
 
-          <div className="flex flex-col items-end space-y-1.5 shrink-0">
+          <div className="flex flex-col items-end gap-1 shrink-0">
             <TargetStatusBadge status={target.status} />
             <TargetPriorityBadge priority={target.priority} />
           </div>
         </div>
 
         {/* Affiliations & Geography */}
-        <div className="space-y-1.5 text-xs font-mono text-slate-400 border-t border-b border-[#121d33] py-2.5">
-          {target.organization && (
-            <div className="flex items-center space-x-2 truncate">
-              <Shield className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              <span className="text-slate-500">Org:</span>
-              <span className="text-slate-200 font-medium truncate">{target.organization}</span>
-            </div>
-          )}
+        {(target.organization ||
+          target.companies.length > 0 ||
+          target.groups.length > 0 ||
+          target.location) && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs border-t border-b border-white/[0.08] py-3">
+            {target.organization && (
+              <>
+                <dt className="font-sans text-[11px] uppercase tracking-wide text-white/60">
+                  Org
+                </dt>
+                <dd className="font-sans text-white font-medium truncate">
+                  {target.organization}
+                </dd>
+              </>
+            )}
 
-          {target.companies.length > 0 && (
-            <div className="flex items-center space-x-2 truncate">
-              <Building className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span className="text-slate-500">Company:</span>
-              <span className="text-slate-300 truncate">{target.companies.join(', ')}</span>
-            </div>
-          )}
+            {target.companies.length > 0 && (
+              <>
+                <dt className="font-sans text-[11px] uppercase tracking-wide text-white/60">
+                  Companies
+                </dt>
+                <dd className="font-sans text-white/85 truncate">
+                  {target.companies.join(', ')}
+                </dd>
+              </>
+            )}
 
-          {target.groups.length > 0 && (
-            <div className="flex items-center space-x-2 truncate">
-              <UsersIcon className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-              <span className="text-slate-500">Group:</span>
-              <span className="text-slate-300 truncate">{target.groups.join(', ')}</span>
-            </div>
-          )}
+            {target.groups.length > 0 && (
+              <>
+                <dt className="font-sans text-[11px] uppercase tracking-wide text-white/60">
+                  Groups
+                </dt>
+                <dd className="font-sans text-white/85 truncate">
+                  {target.groups.join(', ')}
+                </dd>
+              </>
+            )}
 
-          {target.location && (
-            <div className="flex items-center space-x-2 truncate">
-              <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="text-slate-500">Loc:</span>
-              <span className="text-slate-300 truncate">{target.location}</span>
-            </div>
-          )}
-        </div>
+            {target.location && (
+              <>
+                <dt className="font-sans text-[11px] uppercase tracking-wide text-white/60">
+                  Location
+                </dt>
+                <dd className="font-sans text-white/85 truncate">
+                  {target.location}
+                </dd>
+              </>
+            )}
+          </dl>
+        )}
 
         {/* Identified Handle Slots */}
-        <div>
-          <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 uppercase tracking-wide mb-1.5">
-            <span>Identified Slots ({target.handles.length})</span>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-sans text-[11px] uppercase tracking-wider font-semibold text-white/60">
+              Identified slots{' '}
+              <span className="font-mono text-white/75 tabular-nums">
+                ({target.handles.length})
+              </span>
+            </span>
             {target.relationships.length > 0 && (
-              <span className="text-cyan-400">
+              <span className="font-mono text-[11px] text-cyan-300 tabular-nums">
                 {target.relationships.length}{' '}
                 {target.relationships.length === 1 ? 'linked entity' : 'linked entities'}
               </span>
@@ -127,56 +148,78 @@ export function TargetCard({
           </div>
 
           {target.handles.length === 0 ? (
-            <p className="text-xs font-mono text-slate-600 italic">No slots recorded</p>
+            <p className="font-sans text-xs text-white/60">No slots recorded</p>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {target.handles.map((h) => {
+            <div className="divide-y divide-white/[0.08] rounded-2xl border border-white/[0.08] bg-[#060c18]/55">
+              {visibleHandles.map((h) => {
                 const url = formatPlatformUrl(h.platform, h.value);
                 const platformMeta = PLATFORM_REGISTRY[h.platform];
                 const shortLabel = getPlatformShortLabel(h.platform, h.customLabel);
                 return (
                   <div
                     key={h.id}
-                    className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded border border-[#16233b] bg-[#070b14] text-xs font-mono group/slot hover:border-cyan-500/40 transition-colors"
+                    className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                     title={`${platformMeta?.name || h.platform}: ${h.value} (${h.verified})`}
                   >
-                    <span className="text-[10px] text-cyan-400 uppercase font-semibold">
-                      {shortLabel}:
-                    </span>
-                    <span className="text-slate-300 max-w-[120px] truncate">{h.value}</span>
-                    {h.verified === 'verified' ? (
-                      <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
-                    ) : (
-                      <AlertTriangle className="w-3 h-3 text-amber-400/80 shrink-0" />
-                    )}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-[11px] uppercase font-medium text-cyan-300 w-10 shrink-0">
+                        {shortLabel}
+                      </span>
+                      <span className="font-mono text-white/95 truncate">
+                        {h.value}
+                      </span>
+                    </div>
 
-                    {url && (
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="text-slate-500 hover:text-cyan-300 shrink-0"
-                        title={`Open direct link: ${url}`}
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {h.verified === 'verified' ? (
+                        <CheckCircle2
+                          className="w-3.5 h-3.5 text-emerald-300"
+                          strokeWidth={1.5}
+                          aria-label="Verified handle"
+                        />
+                      ) : (
+                        <AlertTriangle
+                          className="w-3.5 h-3.5 text-amber-300"
+                          strokeWidth={1.5}
+                          aria-label={`Handle ${h.verified}`}
+                        />
+                      )}
+
+                      {url && (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="text-white/70 hover:text-cyan-300 transition-colors p-0.5"
+                          title={`Open direct link: ${url}`}
+                          aria-label={`Open ${shortLabel} link`}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 );
               })}
+
+              {hiddenHandleCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onSelect(target)}
+                  className="w-full px-3 py-2 text-left font-sans text-[11px] font-medium text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer"
+                >
+                  +{hiddenHandleCount} more slot{hiddenHandleCount === 1 ? '' : 's'} in dossier
+                </button>
+              )}
             </div>
           )}
         </div>
 
-        {/* Tags */}
+        {/* Inline Tags */}
         {target.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 pt-1">
+          <div className="flex flex-wrap gap-x-2.5 gap-y-1 pt-0.5 text-[11px] font-mono text-white/65">
             {target.tags.map((tag, idx) => (
-              <span
-                key={idx}
-                className="inline-flex items-center text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#16233b] bg-[#0c1424] text-slate-400"
-              >
-                <Tag className="w-2.5 h-2.5 mr-1 text-slate-500" />
+              <span key={idx}>
                 {tag.startsWith('#') ? tag : `#${tag}`}
               </span>
             ))}
@@ -185,11 +228,11 @@ export function TargetCard({
       </AstryxCardBody>
 
       {/* Card Actions Footer */}
-      <AstryxCardFooter className="flex items-center justify-between border-t border-[#121d33] pt-3 mt-3">
+      <AstryxCardFooter className="flex items-center justify-between pt-3 mt-1">
         <AstryxButton
           variant="secondary"
           size="sm"
-          icon={<FileText className="w-3.5 h-3.5" />}
+          icon={<FileText className="w-3.5 h-3.5 text-white/75" strokeWidth={1.5} />}
           onClick={() => onSelect(target)}
           aria-label={`Inspect ${target.alias} Dossier`}
         >
@@ -200,14 +243,14 @@ export function TargetCard({
           <AstryxButton
             variant="ghost"
             size="sm"
-            icon={<Edit2 className="w-3.5 h-3.5" />}
+            icon={<Edit2 className="w-3.5 h-3.5 text-white/70" strokeWidth={1.5} />}
             onClick={() => onEdit(target)}
             aria-label={`Edit ${target.alias}`}
           />
           <AstryxButton
             variant="ghost"
             size="sm"
-            icon={<Trash2 className="w-3.5 h-3.5 text-slate-500 hover:text-rose-400" />}
+            icon={<Trash2 className="w-3.5 h-3.5 text-white/70 hover:text-rose-300" strokeWidth={1.5} />}
             onClick={() => onDelete(target.id)}
             aria-label={`Delete ${target.alias}`}
           />

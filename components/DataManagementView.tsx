@@ -20,7 +20,6 @@ import {
 } from '@/lib/osint-engine';
 import { downloadTextFile } from '@/lib/browser-utils';
 import { AstryxButton } from './astryx/Button';
-import { AstryxBadge } from './astryx/Badge';
 import { AstryxCard, AstryxCardHeader, AstryxCardBody, AstryxCardFooter } from './astryx/Card';
 import { AstryxModal } from './astryx/Modal';
 
@@ -85,7 +84,6 @@ export function DataManagementView({
     }
   };
 
-  // Validate selected JSON backup before confirming overwrite
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -152,39 +150,35 @@ export function DataManagementView({
   };
 
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-xl bg-[#090e18] border border-[#121d33]">
-        <div>
-          <div className="flex items-center space-x-2">
-            <HardDrive className="w-5 h-5 text-purple-400" />
-            <h2 className="text-base font-mono font-bold text-slate-100">
-              DATABASE & STORAGE EFFICIENCY MANAGEMENT
-            </h2>
-            <AstryxBadge variant="hairline" color="emerald" dot>
-              OPTIMIZED
-            </AstryxBadge>
+    <div className="max-w-7xl mx-auto w-full py-7 px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-2">
+        <div className="space-y-1">
+          <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-white/60">
+            Zero-Blob Repository
           </div>
-          <p className="text-xs font-mono text-slate-400 mt-1">
-            Zero-binary server storage telemetry, portable JSON backups, and database re-seeding
+          <h1 className="font-sans text-2xl font-semibold tracking-tight text-white">
+            Storage &amp; Backups
+          </h1>
+          <p className="font-sans text-sm text-white/75">
+            Zero-binary server storage telemetry, portable JSON backups, and database re-seeding.
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           <AstryxButton
             variant="outline"
             size="sm"
-            icon={<Download className="w-4 h-4" />}
+            icon={<Download className="w-4 h-4" strokeWidth={1.5} />}
             onClick={handleExportJson}
           >
-            Export Database (JSON)
+            Export JSON
           </AstryxButton>
 
           <AstryxButton
             variant="secondary"
             size="sm"
             loading={isImporting}
-            icon={<Upload className="w-4 h-4" />}
+            icon={<Upload className="w-4 h-4" strokeWidth={1.5} />}
             onClick={triggerImport}
           >
             Import Backup
@@ -202,131 +196,124 @@ export function DataManagementView({
       {statusMessage && (
         <div
           role="status"
-          className={`p-3 rounded-lg border font-mono text-xs flex items-center space-x-2 ${
+          className={`p-3.5 rounded-2xl border backdrop-blur-xl font-sans text-xs flex items-center space-x-2 ${
             statusMessage.type === 'success'
-              ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300'
-              : 'border-rose-500/40 bg-rose-950/40 text-rose-300'
+              ? 'border-emerald-400/35 bg-emerald-500/18 text-emerald-100'
+              : 'border-rose-400/35 bg-rose-500/18 text-rose-100'
           }`}
         >
           {statusMessage.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-300" strokeWidth={1.5} />
           ) : (
-            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-300" strokeWidth={1.5} />
           )}
           <span>{statusMessage.text}</span>
         </div>
       )}
 
-      {/* Storage Architecture Metrics */}
+      {/* Weather-Style Storage Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <AstryxCard>
-          <AstryxCardBody className="space-y-1">
-            <div className="flex items-center justify-between text-slate-500 font-mono text-[11px]">
-              <span>TOTAL DOSSIERS</span>
-              <HardDrive className="w-4 h-4 text-cyan-400" />
+          <AstryxCardBody className="space-y-2">
+            <div className="flex items-center justify-between text-white/60 font-sans text-[11px] uppercase tracking-wider font-semibold">
+              <span>Total Dossiers</span>
+              <HardDrive className="w-4 h-4 text-white/70" strokeWidth={1.5} />
             </div>
-            <div className="text-2xl font-mono font-bold text-slate-100 tabular-nums">
+            <div className="text-4xl font-sans font-light text-white tabular-nums tracking-tight">
               {targets.length}
             </div>
-            <p className="text-[10px] font-mono text-slate-400">
-              Profiles registered
-            </p>
+            <p className="font-sans text-xs text-white/65">Profiles registered</p>
           </AstryxCardBody>
         </AstryxCard>
 
         <AstryxCard>
-          <AstryxCardBody className="space-y-1">
-            <div className="flex items-center justify-between text-slate-500 font-mono text-[11px]">
-              <span>HANDLE SLOTS</span>
-              <Zap className="w-4 h-4 text-emerald-400" />
+          <AstryxCardBody className="space-y-2">
+            <div className="flex items-center justify-between text-white/60 font-sans text-[11px] uppercase tracking-wider font-semibold">
+              <span>Handle Slots</span>
+              <Zap className="w-4 h-4 text-white/70" strokeWidth={1.5} />
             </div>
-            <div className="text-2xl font-mono font-bold text-slate-100 tabular-nums">
+            <div className="text-4xl font-sans font-light text-white tabular-nums tracking-tight">
               {totalHandles}
             </div>
-            <p className="text-[10px] font-mono text-slate-400">
-              Direct social/web slots
-            </p>
+            <p className="font-sans text-xs text-white/65">Direct social and web slots</p>
           </AstryxCardBody>
         </AstryxCard>
 
         <AstryxCard>
-          <AstryxCardBody className="space-y-1">
-            <div className="flex items-center justify-between text-slate-500 font-mono text-[11px]">
-              <span>ORGANIZATIONS</span>
-              <Server className="w-4 h-4 text-amber-400" />
+          <AstryxCardBody className="space-y-2">
+            <div className="flex items-center justify-between text-white/60 font-sans text-[11px] uppercase tracking-wider font-semibold">
+              <span>Organizations</span>
+              <Server className="w-4 h-4 text-white/70" strokeWidth={1.5} />
             </div>
-            <div className="text-2xl font-mono font-bold text-slate-100 tabular-nums">
+            <div className="text-4xl font-sans font-light text-white tabular-nums tracking-tight">
               {totalCompanies + totalGroups}
             </div>
-            <p className="text-[10px] font-mono text-slate-400">
-              Companies & syndicates
-            </p>
+            <p className="font-sans text-xs text-white/65">Companies and syndicates</p>
           </AstryxCardBody>
         </AstryxCard>
 
         <AstryxCard>
-          <AstryxCardBody className="space-y-1">
-            <div className="flex items-center justify-between text-slate-500 font-mono text-[11px]">
-              <span>ESTIMATED PAYLOAD</span>
-              <ShieldCheck className="w-4 h-4 text-purple-400" />
+          <AstryxCardBody className="space-y-2">
+            <div className="flex items-center justify-between text-white/60 font-sans text-[11px] uppercase tracking-wider font-semibold">
+              <span>Payload Size</span>
+              <ShieldCheck className="w-4 h-4 text-white/70" strokeWidth={1.5} />
             </div>
-            <div className="text-2xl font-mono font-bold text-slate-100 tabular-nums">
-              {jsonSizeKb} <span className="text-xs text-slate-400 font-normal">KB</span>
+            <div className="text-4xl font-sans font-light text-white tabular-nums tracking-tight">
+              {jsonSizeKb} <span className="text-base text-white/65 font-normal">KB</span>
             </div>
-            <p className="text-[10px] font-mono text-emerald-400">
-              Zero binary storage
-            </p>
+            <p className="font-sans text-xs text-emerald-300">Zero binary storage</p>
           </AstryxCardBody>
         </AstryxCard>
       </div>
 
-      {/* Architecture Explanation Card */}
+      {/* Stacked Glass Architecture Card */}
       <AstryxCard>
         <AstryxCardHeader
-          title="ZERO-STORAGE ARCHITECTURAL CONSTITUTION"
-          subtitle="How this self-hosted OSINT platform preserves host resources and privacy"
+          title="Zero-Storage Architecture"
+          subtitle="How this self-hosted OSINT workspace preserves host resources and privacy"
         />
-        <AstryxCardBody className="space-y-4 font-mono text-xs text-slate-300">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-3.5 rounded-lg border border-[#16233b] bg-[#070b14] space-y-2">
-              <span className="text-cyan-400 font-bold uppercase block text-xs">
-                1. No Server Photo Storage
-              </span>
-              <p className="text-slate-400 text-[11px] leading-relaxed">
-                When you input an avatar image link, the server only records the raw string URL in the JSON document. No binary blobs, file uploads, or object storage buckets exist on the host server.
+        <AstryxCardBody className="p-0">
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
+            <div className="p-5 space-y-2">
+              <h3 className="font-sans text-sm font-semibold text-white">
+                1. No server photo storage
+              </h3>
+              <p className="font-sans text-xs text-white/75 leading-relaxed">
+                When you input an avatar image link, the server only records the URL string in JSON. No binary blobs, file uploads, or object buckets exist on the host server.
               </p>
             </div>
 
-            <div className="p-3.5 rounded-lg border border-[#16233b] bg-[#070b14] space-y-2">
-              <span className="text-emerald-400 font-bold uppercase block text-xs">
-                2. Direct Browser Image Fetching
-              </span>
-              <p className="text-slate-400 text-[11px] leading-relaxed">
-                The operator&apos;s web browser requests images directly from source endpoints with <code className="text-cyan-300">referrerPolicy=&quot;no-referrer&quot;</code>, ensuring no HTTP referer headers leak back to the target host.
+            <div className="p-5 space-y-2">
+              <h3 className="font-sans text-sm font-semibold text-white">
+                2. Direct browser fetching
+              </h3>
+              <p className="font-sans text-xs text-white/75 leading-relaxed">
+                Your browser loads images directly from source endpoints with{' '}
+                <code className="font-mono text-cyan-300">referrerPolicy=&quot;no-referrer&quot;</code>, ensuring no HTTP referer headers leak back to the target host.
               </p>
             </div>
 
-            <div className="p-3.5 rounded-lg border border-[#16233b] bg-[#070b14] space-y-2">
-              <span className="text-amber-400 font-bold uppercase block text-xs">
-                3. Lightweight Portability
-              </span>
-              <p className="text-slate-400 text-[11px] leading-relaxed">
-                Because all profiles, handles, entities, and linkages are stored strictly as normalized structured text, thousands of target dossiers fit into a few hundred kilobytes for fast JSON exports and offline analysis.
+            <div className="p-5 space-y-2">
+              <h3 className="font-sans text-sm font-semibold text-white">
+                3. Lightweight portability
+              </h3>
+              <p className="font-sans text-xs text-white/75 leading-relaxed">
+                Because profiles, handles, and linkages are stored strictly as normalized text, thousands of dossiers fit into a few hundred kilobytes for instant JSON export.
               </p>
             </div>
           </div>
         </AstryxCardBody>
 
-        <AstryxCardFooter className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#121d33] pt-4">
-          <span className="text-xs font-mono text-slate-500">
-            Database File: <code className="text-cyan-400">data/targets.json</code>
+        <AstryxCardFooter className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span className="font-sans text-xs text-white/70">
+            Database store: <code className="font-mono text-cyan-300">data/targets.json</code>
           </span>
 
           <AstryxButton
             variant="destructive"
             size="sm"
             loading={isResetting}
-            icon={<RotateCcw className="w-3.5 h-3.5" />}
+            icon={<RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />}
             onClick={() => setShowResetModal(true)}
           >
             Reset DB to Seed Data
@@ -339,7 +326,7 @@ export function DataManagementView({
         isOpen={!!pendingImportTargets}
         onClose={() => !isImporting && setPendingImportTargets(null)}
         size="md"
-        title="CONFIRM DATABASE IMPORT"
+        title="Confirm database import"
         subtitle="data/targets.json"
         footer={
           <div className="flex items-center justify-end space-x-2">
@@ -357,16 +344,23 @@ export function DataManagementView({
               loading={isImporting}
               onClick={() => pendingImportTargets && executeImport(pendingImportTargets)}
             >
-              Overwrite & Import ({pendingImportTargets?.length ?? 0})
+              Overwrite &amp; Import ({pendingImportTargets?.length ?? 0})
             </AstryxButton>
           </div>
         }
       >
-        <div className="flex items-start space-x-3 font-mono text-xs text-slate-300">
-          <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+        <div className="flex items-start space-x-3 font-sans text-sm text-white/80">
+          <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" strokeWidth={1.5} />
           <p className="leading-relaxed">
-            Importing <span className="text-slate-100 font-bold tabular-nums">{pendingImportTargets?.length ?? 0}</span> validated target dossiers will replace your current{' '}
-            <span className="text-slate-100 font-bold tabular-nums">{targets.length}</span> stored profiles. Export a backup first if you need to preserve current records.
+            Importing{' '}
+            <span className="font-mono text-white font-semibold tabular-nums">
+              {pendingImportTargets?.length ?? 0}
+            </span>{' '}
+            validated target dossiers will replace your current{' '}
+            <span className="font-mono text-white font-semibold tabular-nums">
+              {targets.length}
+            </span>{' '}
+            stored profiles. Export a backup first if you need to preserve current records.
           </p>
         </div>
       </AstryxModal>
@@ -376,7 +370,7 @@ export function DataManagementView({
         isOpen={showResetModal}
         onClose={() => !isResetting && setShowResetModal(false)}
         size="md"
-        title="CONFIRM DATABASE RESET"
+        title="Confirm database reset"
         subtitle="data/targets.json"
         footer={
           <div className="flex items-center justify-end space-x-2">
@@ -399,10 +393,10 @@ export function DataManagementView({
           </div>
         }
       >
-        <div className="flex items-start space-x-3 font-mono text-xs text-slate-300">
-          <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+        <div className="flex items-start space-x-3 font-sans text-sm text-white/80">
+          <AlertTriangle className="w-5 h-5 text-rose-300 shrink-0 mt-0.5" strokeWidth={1.5} />
           <p className="leading-relaxed">
-            Reset investigation database to factory seed targets? All custom target profiles will be overwritten.
+            Reset the investigation database to factory seed targets? All custom target profiles will be overwritten.
           </p>
         </div>
       </AstryxModal>

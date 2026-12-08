@@ -109,13 +109,13 @@ export function stepForceSimulation(
   const { nodes, links } = state;
   if (nodes.length === 0) return { maxSpeed: 0, settled: true };
 
-  const k = 0.035;
-  const rep = 2400;
+  const k = 0.032;
+  const rep = 4000;
   const damping = 0.78;
-  const centerGravity = 0.0016;
+  const centerGravity = 0.0014;
   const centerX = 500;
   const centerY = 350;
-  const desiredDist = 185;
+  const desiredDist = 205;
 
   for (let i = 0; i < nodes.length; i++) {
     const n1 = nodes[i];
@@ -127,8 +127,8 @@ export function stepForceSimulation(
 
       if (distSq < REPULSION_CUTOFF_SQ) {
         const dist = Math.sqrt(distSq);
-        const minClearance = n1.radius + n2.radius + 42;
-        const collisionBoost = dist < minClearance ? (minClearance - dist) * 0.08 : 0;
+        const minClearance = n1.radius + n2.radius + 68;
+        const collisionBoost = dist < minClearance ? (minClearance - dist) * 0.1 : 0;
         const force = rep / distSq + collisionBoost;
         const fx = (dx / dist) * force;
         const fy = (dy / dist) * force;
@@ -205,18 +205,18 @@ export function computeFitViewportTransform(
   let maxY = -Infinity;
 
   for (const n of nodes) {
-    minX = Math.min(minX, n.x - n.radius - 40);
-    maxX = Math.max(maxX, n.x + n.radius + 40);
-    minY = Math.min(minY, n.y - n.radius - 40);
-    maxY = Math.max(maxY, n.y + n.radius + 40);
+    minX = Math.min(minX, n.x - n.radius - 26);
+    maxX = Math.max(maxX, n.x + n.radius + 26);
+    minY = Math.min(minY, n.y - n.radius - 26);
+    maxY = Math.max(maxY, n.y + n.radius + 26);
   }
 
   const boxW = Math.max(120, maxX - minX);
   const boxH = Math.max(120, maxY - minY);
-  const padding = 80;
+  const padding = Math.min(52, Math.max(20, Math.min(viewportWidth, viewportHeight) * 0.07));
   const scaleX = (viewportWidth - padding * 2) / boxW;
   const scaleY = (viewportHeight - padding * 2) / boxH;
-  const newScale = Math.max(0.3, Math.min(1.6, Math.min(scaleX, scaleY)));
+  const newScale = Math.max(0.32, Math.min(1.6, Math.min(scaleX, scaleY)));
   const centerX = (minX + maxX) / 2;
   const centerY = (minY + maxY) / 2;
 

@@ -162,7 +162,7 @@ export function GraphInspectorDrawer({
           <AstryxButton
             variant="primary"
             className="w-full"
-            icon={<Eye className="w-4 h-4" />}
+            icon={<Eye className="w-4 h-4" strokeWidth={1.75} />}
             onClick={() => onOpenDossier(selectedTarget)}
           >
             Open Classified Dossier
@@ -177,12 +177,12 @@ export function GraphInspectorDrawer({
       {selectedNode && (
         <div className="space-y-4">
           {/* Quick Graph Tools */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               <AstryxButton
                 variant={isPinned ? 'secondary' : 'outline'}
                 size="sm"
-                icon={isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+                icon={isPinned ? <PinOff className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Pin className="w-3.5 h-3.5" strokeWidth={1.5} />}
                 onClick={() => onTogglePin(selectedNode.id)}
               >
                 {isPinned ? 'Unpin Node' : 'Pin Position'}
@@ -190,15 +190,17 @@ export function GraphInspectorDrawer({
               <AstryxButton
                 variant={isPickingPathTarget ? 'secondary' : 'outline'}
                 size="sm"
-                icon={<Route className="w-3.5 h-3.5" />}
+                icon={<Route className="w-3.5 h-3.5" strokeWidth={1.5} />}
                 onClick={() => onStartPathfinding(selectedNode.id)}
               >
                 Find Path To...
               </AstryxButton>
             </div>
 
-            <div className="flex items-center justify-between bg-[#070b14] border border-[#121d33] rounded-md p-1 text-[11px] font-mono">
-              <span className="text-slate-400 px-2">Scope</span>
+            <div className="flex items-center justify-between border-t border-b border-white/[0.08] py-2.5 text-xs font-sans">
+              <span className="text-white/60 text-[11px] uppercase tracking-wider font-semibold">
+                Scope
+              </span>
               <AstryxSegmentedControl
                 size="sm"
                 ariaLabel="Neighborhood isolation scope"
@@ -213,9 +215,9 @@ export function GraphInspectorDrawer({
 
           {/* Active Shortest Path Steps */}
           {pathSourceId && pathTargetId && (
-            <div className="bg-[#070b14] border border-cyan-500/40 rounded-lg p-2.5 space-y-2 font-mono text-xs">
+            <div className="bg-[#060c18]/65 border border-cyan-400/35 rounded-2xl p-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-cyan-300 font-bold tabular-nums">
+                <span className="font-sans text-cyan-300 font-semibold tabular-nums">
                   {activePath
                     ? `Path (${activePath.hopCount} ${activePath.hopCount === 1 ? 'hop' : 'hops'})`
                     : 'No Path Found'}
@@ -223,7 +225,7 @@ export function GraphInspectorDrawer({
                 <button
                   type="button"
                   onClick={onClearPathfinder}
-                  className="text-[11px] text-slate-400 hover:text-slate-200"
+                  className="font-sans text-[11px] text-white/65 hover:text-white cursor-pointer"
                 >
                   Clear
                 </button>
@@ -238,19 +240,20 @@ export function GraphInspectorDrawer({
                         <button
                           type="button"
                           onClick={() => onFocusNode(nid)}
-                          className="w-full text-left px-2 py-1 rounded bg-[#0a0f1d] hover:bg-[#11192b] text-slate-200 truncate"
+                          className="w-full text-left px-2.5 py-1.5 rounded-xl bg-[#0d172a]/70 hover:bg-[#13213b]/85 text-white font-sans truncate cursor-pointer"
                         >
-                          {idx + 1}. {stepNode?.label || nid}
+                          <span className="font-mono text-white/60 mr-1.5">{idx + 1}.</span>
+                          {stepNode?.label || nid}
                         </button>
                         {edge && (
-                          <p className="text-[10px] text-cyan-400/80 pl-3">↓ {edge.label}</p>
+                          <p className="text-[10px] font-mono text-cyan-300/80 pl-3">↓ {edge.label}</p>
                         )}
                       </div>
                     );
                   })}
                 </div>
               ) : (
-                <p className="text-[11px] text-slate-400">
+                <p className="font-sans text-[11px] text-white/65">
                   No connecting chain exists under the current layer or status filters.
                 </p>
               )}
@@ -259,8 +262,8 @@ export function GraphInspectorDrawer({
 
           {/* Selected Target Profile Details */}
           {selectedTarget && (
-            <div className="space-y-3">
-              <div className="flex items-center space-x-3 bg-[#070b14] p-3 rounded-lg border border-[#121d33]">
+            <div className="space-y-3.5">
+              <div className="flex items-center gap-3 bg-[#060c18]/65 p-3 rounded-2xl border border-white/[0.08]">
                 <AstryxAvatar
                   src={selectedTarget.avatarUrl}
                   alt={selectedTarget.alias}
@@ -268,11 +271,11 @@ export function GraphInspectorDrawer({
                   status={selectedTarget.status}
                   size="lg"
                 />
-                <div className="min-w-0 font-mono text-xs">
-                  <p className="text-slate-100 font-bold truncate">
-                    {selectedTarget.realName || '[Real Name Unknown]'}
+                <div className="min-w-0">
+                  <p className="font-sans text-sm text-white font-semibold truncate">
+                    {selectedTarget.realName || 'Identity unconfirmed'}
                   </p>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
                     <TargetStatusBadge status={selectedTarget.status} />
                     <TargetPriorityBadge priority={selectedTarget.priority} />
                   </div>
@@ -280,9 +283,9 @@ export function GraphInspectorDrawer({
               </div>
 
               {onUpdateTarget && availableTargetsToLink.length > 0 && (
-                <div className="bg-[#070b14] border border-[#121d33] rounded-lg p-2.5 space-y-2">
+                <div className="border-t border-white/[0.08] pt-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                    <span className="text-[11px] uppercase tracking-wider font-sans font-semibold text-white/60">
                       Target Relationships
                     </span>
                     <button
@@ -294,15 +297,15 @@ export function GraphInspectorDrawer({
                           setLinkTargetId(availableTargetsToLink[0].id);
                         }
                       }}
-                      className="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 flex items-center space-x-1"
+                      className="text-xs font-sans font-medium text-cyan-300 hover:text-cyan-200 flex items-center gap-1 cursor-pointer"
                     >
-                      <Plus className="w-3 h-3" />
+                      <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>{showLinkForm ? 'Close' : 'Link Target'}</span>
                     </button>
                   </div>
 
                   {showLinkForm && (
-                    <form onSubmit={handleAddInlineRelationship} className="space-y-2 pt-1">
+                    <form onSubmit={handleAddInlineRelationship} className="space-y-2.5 pt-1 bg-[#060c18]/60 p-3 rounded-2xl border border-white/[0.08]">
                       <AstryxSelect
                         label="Connect To"
                         value={linkTargetId || availableTargetsToLink[0]?.id || ''}
@@ -325,8 +328,8 @@ export function GraphInspectorDrawer({
                         placeholder="Shared infrastructure or sighting..."
                       />
                       {linkError && (
-                        <p className="text-[11px] font-mono text-rose-400 flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3 shrink-0" />
+                        <p className="text-[11px] font-sans text-rose-300 flex items-center gap-1">
+                          <AlertCircle className="w-3 h-3 shrink-0" strokeWidth={1.5} />
                           <span>{linkError}</span>
                         </p>
                       )}
@@ -344,8 +347,8 @@ export function GraphInspectorDrawer({
                 </div>
               )}
 
-              <div>
-                <h4 className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1.5">
+              <div className="border-t border-white/[0.08] pt-3">
+                <h4 className="text-[11px] uppercase tracking-wider font-sans font-semibold text-white/60 mb-2 tabular-nums">
                   Identified Slots ({selectedTarget.handles.length})
                 </h4>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
@@ -355,21 +358,22 @@ export function GraphInspectorDrawer({
                     return (
                       <div
                         key={h.id}
-                        className="flex items-center justify-between p-2 rounded bg-[#070b14] border border-[#121d33] text-xs font-mono"
+                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#060c18]/60 border border-white/[0.08] text-xs"
                       >
-                        <span className="text-cyan-400 truncate">
-                          {platformMeta?.name || h.platform}:{' '}
-                          <span className="text-slate-200">{h.value}</span>
+                        <span className="text-white/75 truncate font-sans">
+                          <span className="text-cyan-300 font-medium">{platformMeta?.name || h.platform}:</span>{' '}
+                          <span className="font-mono text-white/95">{h.value}</span>
                         </span>
                         {url && (
                           <a
                             href={url}
                             target="_blank"
                             rel="noreferrer noopener"
-                            className="text-slate-500 hover:text-cyan-300 ml-2"
-                            title="Direct link"
+                            className="text-white/70 hover:text-cyan-300 ml-2 shrink-0"
+                            title="Open external link"
+                            aria-label={`Open ${platformMeta?.name || h.platform} link`}
                           >
-                            <ExternalLink className="w-3 h-3" />
+                            <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </a>
                         )}
                       </div>
@@ -380,9 +384,9 @@ export function GraphInspectorDrawer({
             </div>
           )}
 
-          {/* Connected Links using O(1) nodeLookup */}
-          <div>
-            <h4 className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1.5 tabular-nums">
+          {/* Connected Links */}
+          <div className="border-t border-white/[0.08] pt-3">
+            <h4 className="text-[11px] uppercase tracking-wider font-sans font-semibold text-white/60 mb-2 tabular-nums">
               Connected Links ({connectedLinks.length})
             </h4>
             <div className="space-y-1.5 max-h-48 overflow-y-auto">
@@ -394,15 +398,15 @@ export function GraphInspectorDrawer({
                     key={idx}
                     type="button"
                     onClick={() => otherNode && onSelectConnectedNode(otherNode.id)}
-                    className="w-full text-left p-2 rounded bg-[#070b14] hover:bg-[#0e1626] border border-[#121d33] text-xs font-mono cursor-pointer flex items-center justify-between transition-colors"
+                    className="w-full text-left px-3 py-2 rounded-xl bg-[#060c18]/60 hover:bg-[#0d172a]/85 border border-white/[0.08] text-xs cursor-pointer flex items-center justify-between transition-colors duration-200"
                   >
                     <div className="truncate pr-2">
-                      <span className="text-slate-500 text-[10px] block uppercase">{l.label}</span>
-                      <span className="text-slate-200 truncate block font-medium">
+                      <span className="text-white/60 font-mono text-[10px] block">{l.label}</span>
+                      <span className="text-white font-sans font-medium truncate block">
                         {otherNode?.label || 'Entity'}
                       </span>
                     </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-cyan-400/70 shrink-0" />
+                    <ArrowRight className="w-3.5 h-3.5 text-white/70 shrink-0" strokeWidth={1.5} />
                   </button>
                 );
               })}

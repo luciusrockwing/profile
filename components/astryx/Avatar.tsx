@@ -46,26 +46,26 @@ export function AstryxAvatar({
   };
 
   const ringStyles: Record<string, string> = {
-    active: 'ring-2 ring-emerald-500/80 ring-offset-2 ring-offset-[#070b14]',
-    surveillance: 'ring-2 ring-amber-500/80 ring-offset-2 ring-offset-[#070b14]',
-    monitored: 'ring-2 ring-cyan-500/80 ring-offset-2 ring-offset-[#070b14]',
-    flagged: 'ring-2 ring-rose-500/80 ring-offset-2 ring-offset-[#070b14]',
-    cold: 'ring-1 ring-slate-700 ring-offset-1 ring-offset-[#070b14]',
-    archived: 'ring-1 ring-slate-800 ring-offset-1 ring-offset-[#070b14]',
+    active: 'ring-2 ring-emerald-400/80 ring-offset-2 ring-offset-[#080f1d]',
+    surveillance: 'ring-2 ring-amber-400/80 ring-offset-2 ring-offset-[#080f1d]',
+    monitored: 'ring-2 ring-cyan-400/80 ring-offset-2 ring-offset-[#080f1d]',
+    flagged: 'ring-2 ring-rose-400/80 ring-offset-2 ring-offset-[#080f1d]',
+    cold: 'ring-1 ring-white/20 ring-offset-1 ring-offset-[#080f1d]',
+    archived: 'ring-1 ring-white/12 ring-offset-1 ring-offset-[#080f1d]',
   };
 
   const getFallbackIcon = () => {
     const isize = iconSizes[size];
     switch (category) {
       case 'company':
-        return <Building2 className={isize} />;
+        return <Building2 className={isize} strokeWidth={1.5} />;
       case 'syndicate':
-        return <Users className={isize} />;
+        return <Users className={isize} strokeWidth={1.5} />;
       case 'asset':
-        return <Shield className={isize} />;
+        return <Shield className={isize} strokeWidth={1.5} />;
       case 'individual':
       default:
-        return <User className={isize} />;
+        return <User className={isize} strokeWidth={1.5} />;
     }
   };
 
@@ -85,12 +85,12 @@ export function AstryxAvatar({
   if (!hasValidUrl || imageError) {
     return (
       <div
-        className={`relative flex items-center justify-center font-mono font-bold rounded-lg border border-[#1e2d4d] bg-[#0c1424] text-slate-300 shadow-inner select-none ${sizeClasses[size]} ${ringClass} ${className}`}
+        className={`relative flex items-center justify-center font-mono font-bold rounded-2xl border border-white/12 bg-[#0b1426]/80 text-white/85 shadow-inner select-none ${sizeClasses[size]} ${ringClass} ${className}`}
         title={`Astryx Client Avatar: ${alt}`}
       >
-        <span className="opacity-90 text-cyan-400">{getFallbackIcon()}</span>
+        <span className="text-white/75">{getFallbackIcon()}</span>
         {alt && size !== 'sm' && (
-          <span className="absolute bottom-1 right-1 text-[9px] font-mono text-cyan-300 bg-[#070b14]/90 px-1 rounded border border-cyan-800/40">
+          <span className="absolute bottom-1 right-1 text-[9px] font-mono text-cyan-200 bg-[#050912]/90 px-1 rounded border border-white/12">
             {getInitials(alt)}
           </span>
         )}
@@ -100,17 +100,13 @@ export function AstryxAvatar({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-lg border border-[#1e2d4d] bg-[#0c1424] shadow-inner select-none ${sizeClasses[size]} ${ringClass} ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-white/12 bg-[#0b1426]/80 shadow-inner select-none ${sizeClasses[size]} ${ringClass} ${className}`}
     >
       {!loaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#0c1424] animate-pulse text-cyan-400/60">
+        <div className="absolute inset-0 flex items-center justify-center bg-[#080f1e]/80 animate-pulse text-white/60">
           {getFallbackIcon()}
         </div>
       )}
-      {/* 
-        Native client image loader for arbitrary external URLs with no-referrer.
-        Zero server binary storage or server proxy overhead.
-      */}
       <img
         key={src}
         src={src}

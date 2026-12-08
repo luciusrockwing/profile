@@ -10,8 +10,8 @@ export function AstryxTable({
   className?: string;
 }) {
   return (
-    <div className={`overflow-x-auto rounded-lg border border-[#16233b] ${className}`}>
-      <table className="w-full text-left font-mono text-xs divide-y divide-[#16233b]">
+    <div className={`overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#060c18]/55 ${className}`}>
+      <table className="w-full text-left font-sans text-xs divide-y divide-white/[0.08]">
         {children}
       </table>
     </div>
@@ -20,7 +20,7 @@ export function AstryxTable({
 
 export function AstryxTableHead({ children }: { children: React.ReactNode }) {
   return (
-    <thead className="bg-[#070b14] text-slate-400 font-semibold tracking-wider text-[11px] uppercase border-b border-[#16233b]">
+    <thead className="bg-[#050a14]/70 text-white/60 font-semibold text-[11px] uppercase tracking-wider border-b border-white/[0.08]">
       {children}
     </thead>
   );
@@ -36,7 +36,7 @@ export function AstryxTableHeadCell({
   className?: string;
 }) {
   return (
-    <th className={`py-2.5 px-3.5 text-slate-400 font-semibold uppercase tracking-wider ${className}`}>
+    <th className={`py-2.5 px-3.5 text-white/60 font-semibold ${className}`}>
       {children}
     </th>
   );
@@ -44,7 +44,7 @@ export function AstryxTableHeadCell({
 
 export function AstryxTableBody({ children }: { children: React.ReactNode }) {
   return (
-    <tbody className="divide-y divide-[#121d33] bg-[#070b14]/50">
+    <tbody className="divide-y divide-white/[0.08] bg-transparent">
       {children}
     </tbody>
   );
@@ -62,7 +62,7 @@ export function AstryxTableRow({
   return (
     <tr
       onClick={onClick}
-      className={`hover:bg-[#0c1424] transition-colors ${
+      className={`hover:bg-white/[0.05] transition-colors duration-200 ${
         onClick ? 'cursor-pointer' : ''
       } ${className}`}
     >
@@ -85,7 +85,7 @@ export function AstryxTableCell({
 
   return (
     <td
-      className={`py-2.5 px-3.5 text-slate-200 tabular-nums ${alignClass} ${className}`}
+      className={`py-2.5 px-3.5 text-white/90 tabular-nums ${alignClass} ${className}`}
     >
       {children}
     </td>

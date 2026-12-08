@@ -36,7 +36,7 @@ import { AstryxButton } from './astryx/Button';
 import { AstryxInput } from './astryx/Input';
 import { AstryxSelect } from './astryx/Select';
 import { AstryxCard, AstryxCardHeader, AstryxCardBody, AstryxCardFooter } from './astryx/Card';
-import { AstryxBadge } from './astryx/Badge';
+import { FOCUS_RING } from './astryx/tokens';
 
 interface TargetFormProps {
   initialTarget?: OsintTarget | null;
@@ -61,14 +61,10 @@ export function TargetForm({
   const [location, setLocation] = useState(initialTarget?.location || '');
   const [notes, setNotes] = useState(initialTarget?.notes || '');
 
-  // Tag inputs
   const [tagInput, setTagInput] = useState(initialTarget?.tags?.join(', ') || '');
-
-  // Companies & Groups
   const [companyInput, setCompanyInput] = useState(initialTarget?.companies?.join(', ') || '');
   const [groupInput, setGroupInput] = useState(initialTarget?.groups?.join(', ') || '');
 
-  // Handle Slots
   const [handles, setHandles] = useState<SocialHandleSlot[]>(() =>
     initialTarget?.handles || [
       { id: `slot-${Date.now()}-1`, platform: 'twitter', value: '', verified: 'verified' },
@@ -76,22 +72,18 @@ export function TargetForm({
     ]
   );
 
-  // Relationships
   const [relationships, setRelationships] = useState<TargetRelationship[]>(
     initialTarget?.relationships || []
   );
 
-  // Timeline
   const [timeline, setTimeline] = useState<TimelineEvent[]>(
     initialTarget?.timeline || []
   );
 
-  // Avatar preview test state
   const [avatarStatus, setAvatarStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Validate avatar link
   const handleAvatarChange = (val: string) => {
     setAvatarUrl(val);
     if (!val.trim()) {
@@ -109,7 +101,6 @@ export function TargetForm({
     }
   };
 
-  // Add handle slot
   const addHandleSlot = () => {
     setHandles([
       ...handles,
@@ -130,7 +121,6 @@ export function TargetForm({
     setHandles(handles.map((h) => (h.id === id ? { ...h, ...updates } : h)));
   };
 
-  // Add relationship
   const addRelationship = () => {
     const availableTargets = existingTargets.filter((t) => t.id !== initialTarget?.id);
     if (availableTargets.length === 0) return;
@@ -150,7 +140,6 @@ export function TargetForm({
     setRelationships(relationships.filter((r) => r.id !== id));
   };
 
-  // Add timeline entry
   const addTimelineEvent = () => {
     const today = new Date().toISOString().slice(0, 10);
     setTimeline([
@@ -195,11 +184,8 @@ export function TargetForm({
       const cleanTags = normalizeTagList(tagInput);
       const cleanCompanies = normalizeStringArray(companyInput.split(','));
       const cleanGroups = normalizeStringArray(groupInput.split(','));
-
-      // Filter out empty handles
       const validHandles = handles.filter((h) => h.value.trim() !== '');
 
-      // Construct target payload
       const targetPayload: OsintTarget = {
         id: initialTarget?.id || `tgt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         alias: alias.trim(),
@@ -223,7 +209,7 @@ export function TargetForm({
 
       await onSave(targetPayload);
     } catch (err: unknown) {
-      console.error('Save failed:', err);
+      console.error('Save failed:', err instanceof Error ? err.message : 'Unknown error');
       setErrorMessage(err instanceof Error ? err.message : 'Failed to save profile');
     } finally {
       setIsSubmitting(false);
@@ -231,60 +217,64 @@ export function TargetForm({
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6">
+    <div className="max-w-4xl mx-auto w-full py-7 px-4 sm:px-6">
       <AstryxCard>
+        <div className="pt-2.5 flex justify-center" aria-hidden="true">
+          <span className="w-9 h-1 rounded-full bg-white/20" />
+        </div>
         <AstryxCardHeader
-          title={initialTarget ? `EDIT DOSSIER // ${initialTarget.alias}` : 'NEW TARGET INVESTIGATION DOSSIER'}
-          subtitle="Direct-link profile slots • Zero-blob server architecture"
-          action={
-            <AstryxBadge variant="hairline" color="cyan" dot>
-              LIVE SCHEMA
-            </AstryxBadge>
+          title={initialTarget ? 'Edit Target Dossier' : 'New Target Dossier'}
+          subtitle={
+            initialTarget
+              ? `${initialTarget.alias} · Direct-link profile slots with zero binary server storage`
+              : 'Direct-link profile slots with zero binary server storage'
           }
         />
 
         <form onSubmit={handleSubmit}>
-          <AstryxCardBody className="space-y-6">
+          <AstryxCardBody className="space-y-5">
             {errorMessage && (
-              <div className="p-3 rounded-lg border border-rose-500/40 bg-rose-950/40 text-rose-300 font-mono text-xs flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+              <div className="p-3.5 rounded-2xl border border-rose-400/35 bg-rose-500/20 text-rose-100 font-sans text-xs flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-300" strokeWidth={1.5} />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            {/* Zero-Storage Direct Photo Slot */}
-            <div className="p-4 rounded-lg border border-[#16233b] bg-[#070b14]/70 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-mono font-medium text-slate-200 flex items-center space-x-2">
-                  <span>PROFILE PHOTO URL (DIRECT CLIENT ASSET)</span>
-                  <span className="text-[10px] text-emerald-400 font-mono">
-                    [ZERO SERVER STORAGE]
+            {/* Section 1: Zero-Storage Direct Photo Slot */}
+            <section className="rounded-2xl bg-[#070e1c]/65 border border-white/[0.08] p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-sans text-[11px] font-semibold uppercase tracking-wider text-white/60">
+                    Profile Photo URL
                   </span>
-                </label>
-                <div className="flex items-center space-x-1 text-[11px] font-mono text-slate-500">
-                  <HelpCircle className="w-3.5 h-3.5" />
-                  <span>Browser loads direct via referrer-stripped link</span>
+                  <span className="font-sans text-[11px] font-medium text-emerald-300">
+                    Direct client asset
+                  </span>
+                </div>
+                <div className="flex items-center space-x-1.5 font-sans text-[11px] text-white/60">
+                  <HelpCircle className="w-3.5 h-3.5 text-white/60" strokeWidth={1.5} />
+                  <span>Browser fetches directly with no-referrer policy</span>
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 items-start">
                 <div className="flex-1 w-full">
                   <AstryxInput
+                    aria-label="Profile Photo URL"
                     value={avatarUrl}
                     onChange={(e) => handleAvatarChange(e.target.value)}
-                    placeholder="https://example.com/photo.jpg (Direct URL only - No upload required)"
+                    placeholder="https://example.com/photo.jpg (HTTP/HTTPS URL only)"
                     error={avatarStatus === 'invalid' ? 'Invalid URL' : undefined}
-                    hint="Server strictly stores URL text. Browser fetches direct with referrerPolicy=no-referrer."
+                    hint="Server strictly records the URL string. No binary images are uploaded."
                   />
-                  {/* Preset Sample Avatar Links */}
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    <span className="text-[10px] font-mono text-slate-500">Quick Test Slots:</span>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+                    <span className="font-sans text-[11px] text-white/60 mr-1">Quick fill:</span>
                     {SAMPLE_AVATAR_LINKS.map((sample, idx) => (
                       <button
                         key={idx}
                         type="button"
                         onClick={() => handleAvatarChange(sample.url)}
-                        className="text-[10px] font-mono px-2 py-0.5 rounded border border-[#1e2d4d] bg-[#0c1424] text-cyan-300 hover:border-cyan-500/50 transition-colors"
+                        className="font-sans text-[11px] px-2.5 py-1 rounded-full bg-[#0d172b]/80 hover:bg-[#14223d]/90 border border-white/10 text-cyan-200 transition-colors duration-200 cursor-pointer"
                       >
                         {sample.label}
                       </button>
@@ -292,9 +282,8 @@ export function TargetForm({
                   </div>
                 </div>
 
-                {/* Live Client Preview Avatar */}
-                <div className="w-20 h-20 rounded-lg border border-[#1e2d4d] bg-[#0c1424] flex items-center justify-center overflow-hidden shrink-0">
-                  {avatarUrl.trim() ? (
+                <div className="w-20 h-20 rounded-2xl border border-white/12 bg-[#050a14]/75 flex items-center justify-center overflow-hidden shrink-0">
+                  {avatarUrl.trim() && avatarStatus !== 'invalid' ? (
                     <img
                       src={avatarUrl}
                       alt="Avatar slot preview"
@@ -304,96 +293,110 @@ export function TargetForm({
                       onLoad={() => setAvatarStatus('valid')}
                     />
                   ) : (
-                    <div className="text-center font-mono text-[10px] text-slate-600 p-1">
-                      No URL slot
+                    <div className="text-center font-sans text-[11px] text-white/60 p-1">
+                      {avatarStatus === 'invalid' ? 'Invalid' : 'Preview'}
                     </div>
                   )}
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Core Identification */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AstryxInput
-                label="Target Alias / Codename *"
-                value={alias}
-                onChange={(e) => setAlias(e.target.value)}
-                placeholder="e.g. Phantom, Cipher, BlueHawk"
-                required
-              />
-              <AstryxInput
-                label="Real Name (If Confirmed)"
-                value={realName}
-                onChange={(e) => setRealName(e.target.value)}
-                placeholder="e.g. John Doe, Sarah Connor"
-              />
-            </div>
+            {/* Section 2: Identity & Classification */}
+            <section className="rounded-2xl bg-[#070e1c]/65 border border-white/[0.08] p-4 sm:p-5 space-y-4">
+              <h3 className="font-sans text-[11px] font-semibold uppercase tracking-wider text-white/60">
+                Identity &amp; Classification
+              </h3>
 
-            {/* Classification & Status */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <AstryxSelect
-                label="Target Category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as TargetCategory)}
-                options={TARGET_CATEGORIES}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <AstryxInput
+                  label="Target Alias / Codename *"
+                  value={alias}
+                  onChange={(e) => setAlias(e.target.value)}
+                  placeholder="e.g. Phantom, Cipher, BlueHawk"
+                  required
+                />
+                <AstryxInput
+                  label="Real Name (If Confirmed)"
+                  value={realName}
+                  onChange={(e) => setRealName(e.target.value)}
+                  placeholder="e.g. John Doe, Sarah Connor"
+                />
+              </div>
 
-              <AstryxSelect
-                label="Surveillance Status"
-                value={status}
-                onChange={(e) => setStatus(e.target.value as TargetStatus)}
-                options={TARGET_STATUSES}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <AstryxSelect
+                  label="Target Category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as TargetCategory)}
+                  options={TARGET_CATEGORIES}
+                />
 
-              <AstryxSelect
-                label="Priority Level"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as TargetPriority)}
-                options={TARGET_PRIORITIES}
-              />
-            </div>
+                <AstryxSelect
+                  label="Surveillance Status"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as TargetStatus)}
+                  options={TARGET_STATUSES}
+                />
 
-            {/* Corporate & Organizational Affiliations */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AstryxInput
-                label="Primary Organization"
-                value={organization}
-                onChange={(e) => setOrganization(e.target.value)}
-                placeholder="e.g. CyberSec Dynamics, Apex Holding"
-              />
-              <AstryxInput
-                label="Known Location / Geo"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="e.g. Geneva, Switzerland; Tallinn, Estonia"
-              />
-            </div>
+                <AstryxSelect
+                  label="Priority Level"
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value as TargetPriority)}
+                  options={TARGET_PRIORITIES}
+                />
+              </div>
+            </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AstryxInput
-                label="Associated Companies (comma-separated)"
-                value={companyInput}
-                onChange={(e) => setCompanyInput(e.target.value)}
-                placeholder="Apex Corp, Nexus Ltd, Vault Tech"
-                hint="Used to construct link graph nodes and organizational bridges"
-              />
-              <AstryxInput
-                label="Affiliated Groups / Syndicates (comma-separated)"
-                value={groupInput}
-                onChange={(e) => setGroupInput(e.target.value)}
-                placeholder="RedCell, DarkNet Syndicate, FinSec Group"
-                hint="Groups link multiple targets into shared clusters on graph view"
-              />
-            </div>
+            {/* Section 3: Affiliations & Geography */}
+            <section className="rounded-2xl bg-[#070e1c]/65 border border-white/[0.08] p-4 sm:p-5 space-y-4">
+              <h3 className="font-sans text-[11px] font-semibold uppercase tracking-wider text-white/60">
+                Affiliations &amp; Geography
+              </h3>
 
-            {/* Social Media & Online Identity Handle Slots */}
-            <div className="space-y-3 pt-2 border-t border-[#121d33]">
-              <div className="flex items-center justify-between">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <AstryxInput
+                  label="Primary Organization"
+                  value={organization}
+                  onChange={(e) => setOrganization(e.target.value)}
+                  placeholder="e.g. CyberSec Dynamics, Apex Holding"
+                />
+                <AstryxInput
+                  label="Known Location / Geo"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="e.g. Geneva, Switzerland; Tallinn, Estonia"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <AstryxInput
+                  label="Associated Companies (comma-separated)"
+                  value={companyInput}
+                  onChange={(e) => setCompanyInput(e.target.value)}
+                  placeholder="Apex Corp, Nexus Ltd, Vault Tech"
+                  hint="Used to construct link graph nodes and organizational bridges"
+                />
+                <AstryxInput
+                  label="Affiliated Groups / Syndicates (comma-separated)"
+                  value={groupInput}
+                  onChange={(e) => setGroupInput(e.target.value)}
+                  placeholder="RedCell, DarkNet Syndicate, FinSec Group"
+                  hint="Groups link multiple targets into shared clusters on graph view"
+                />
+              </div>
+            </section>
+
+            {/* Section 4: Social Media & Online Identity Handle Slots */}
+            <section className="rounded-2xl bg-[#070e1c]/65 border border-white/[0.08] p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-mono font-bold text-slate-200">
-                    ONLINE HANDLE & PLATFORM SLOTS ({handles.length})
+                  <h3 className="font-sans text-[11px] font-semibold uppercase tracking-wider text-white/60">
+                    Handle &amp; Platform Slots{' '}
+                    <span className="font-mono text-white/75 tabular-nums">
+                      ({handles.length})
+                    </span>
                   </h3>
-                  <p className="text-[11px] font-mono text-slate-400">
+                  <p className="font-sans text-xs text-white/70 mt-1">
                     Add usernames, email addresses, crypto wallets, or website handles.
                   </p>
                 </div>
@@ -401,7 +404,7 @@ export function TargetForm({
                   type="button"
                   variant="outline"
                   size="sm"
-                  icon={<Plus className="w-3.5 h-3.5" />}
+                  icon={<Plus className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   onClick={addHandleSlot}
                 >
                   Add Slot
@@ -409,88 +412,89 @@ export function TargetForm({
               </div>
 
               <div className="space-y-2">
-                {handles.map((slot) => {
-                  return (
-                    <div
-                      key={slot.id}
-                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-lg border border-[#16233b] bg-[#070b14]"
-                    >
-                      <div className="w-full sm:w-40">
-                        <AstryxSelect
-                          aria-label="Slot platform"
-                          value={slot.platform}
-                          onChange={(e) =>
-                            updateHandleSlot(slot.id, {
-                              platform: e.target.value as SocialPlatform,
-                            })
-                          }
-                          options={PLATFORM_SELECT_OPTIONS}
-                        />
-                      </div>
-
-                      {slot.platform === 'custom' && (
-                        <div className="w-full sm:w-32">
-                          <AstryxInput
-                            aria-label="Custom platform label"
-                            value={slot.customLabel || ''}
-                            onChange={(e) =>
-                              updateHandleSlot(slot.id, { customLabel: e.target.value })
-                            }
-                            placeholder="Label (e.g. Keybase)"
-                          />
-                        </div>
-                      )}
-
-                      <div className="flex-1">
-                        <AstryxInput
-                          aria-label="Handle or identifier"
-                          value={slot.value}
-                          onChange={(e) =>
-                            updateHandleSlot(slot.id, { value: e.target.value })
-                          }
-                          placeholder={
-                            PLATFORM_REGISTRY[slot.platform]?.placeholder ||
-                            'Handle / Username / Identifier'
-                          }
-                        />
-                      </div>
-
-                      <div className="w-full sm:w-32">
-                        <AstryxSelect
-                          aria-label="Handle verification status"
-                          value={slot.verified}
-                          onChange={(e) =>
-                            updateHandleSlot(slot.id, {
-                              verified: e.target.value as 'verified' | 'suspected' | 'impersonator',
-                            })
-                          }
-                          options={HANDLE_VERIFICATIONS}
-                        />
-                      </div>
-
-                      <AstryxButton
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        icon={<Trash2 className="w-4 h-4 text-slate-500 hover:text-rose-400" />}
-                        onClick={() => removeHandleSlot(slot.id)}
-                        aria-label="Remove Slot"
+                {handles.map((slot) => (
+                  <div
+                    key={slot.id}
+                    className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-2xl border border-white/[0.08] bg-[#050a14]/65"
+                  >
+                    <div className="w-full sm:w-40">
+                      <AstryxSelect
+                        aria-label="Slot platform"
+                        value={slot.platform}
+                        onChange={(e) =>
+                          updateHandleSlot(slot.id, {
+                            platform: e.target.value as SocialPlatform,
+                          })
+                        }
+                        options={PLATFORM_SELECT_OPTIONS}
                       />
                     </div>
-                  );
-                })}
-              </div>
-            </div>
 
-            {/* Target Relationships (Cross-Target Links) */}
+                    {slot.platform === 'custom' && (
+                      <div className="w-full sm:w-32">
+                        <AstryxInput
+                          aria-label="Custom platform label"
+                          value={slot.customLabel || ''}
+                          onChange={(e) =>
+                            updateHandleSlot(slot.id, { customLabel: e.target.value })
+                          }
+                          placeholder="Label (e.g. Keybase)"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex-1">
+                      <AstryxInput
+                        aria-label="Handle or identifier"
+                        value={slot.value}
+                        onChange={(e) =>
+                          updateHandleSlot(slot.id, { value: e.target.value })
+                        }
+                        placeholder={
+                          PLATFORM_REGISTRY[slot.platform]?.placeholder ||
+                          'Handle / Username / Identifier'
+                        }
+                      />
+                    </div>
+
+                    <div className="w-full sm:w-32">
+                      <AstryxSelect
+                        aria-label="Handle verification status"
+                        value={slot.verified}
+                        onChange={(e) =>
+                          updateHandleSlot(slot.id, {
+                            verified: e.target.value as 'verified' | 'suspected' | 'impersonator',
+                          })
+                        }
+                        options={HANDLE_VERIFICATIONS}
+                      />
+                    </div>
+
+                    <AstryxButton
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      icon={<Trash2 className="w-4 h-4 text-white/65 hover:text-rose-300" strokeWidth={1.5} />}
+                      onClick={() => removeHandleSlot(slot.id)}
+                      aria-label="Remove Slot"
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Section 5: Cross-Target Relationships */}
             {existingTargets.length > 0 && (
-              <div className="space-y-3 pt-2 border-t border-[#121d33]">
-                <div className="flex items-center justify-between">
+              <section className="rounded-2xl bg-[#070e1c]/65 border border-white/[0.08] p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-mono font-bold text-slate-200">
-                      ENTITY RELATIONSHIPS ({relationships.length})
+                    <h3 className="font-sans text-[11px] font-semibold uppercase tracking-wider text-white/60">
+                      Entity Relationships{' '}
+                      <span className="font-mono text-white/75 tabular-nums">
+                        ({relationships.length})
+                      </span>
                     </h3>
-                    <p className="text-[11px] font-mono text-slate-400">
+                    <p className="font-sans text-xs text-white/70 mt-1">
                       Link this dossier directly to other recorded targets on the graph.
                     </p>
                   </div>
@@ -498,7 +502,7 @@ export function TargetForm({
                     type="button"
                     variant="outline"
                     size="sm"
-                    icon={<Plus className="w-3.5 h-3.5" />}
+                    icon={<Plus className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     onClick={addRelationship}
                   >
                     Link Entity
@@ -509,10 +513,11 @@ export function TargetForm({
                   {relationships.map((rel) => (
                     <div
                       key={rel.id}
-                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-lg border border-[#16233b] bg-[#070b14]"
+                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-2xl border border-white/[0.08] bg-[#050a14]/65"
                     >
                       <div className="flex-1">
                         <AstryxSelect
+                          aria-label="Linked target"
                           value={rel.targetId}
                           onChange={(e) => {
                             const found = existingTargets.find((t) => t.id === e.target.value);
@@ -561,24 +566,27 @@ export function TargetForm({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        icon={<Trash2 className="w-4 h-4 text-slate-500 hover:text-rose-400" />}
+                        icon={<Trash2 className="w-4 h-4 text-white/65 hover:text-rose-300" strokeWidth={1.5} />}
                         onClick={() => removeRelationship(rel.id)}
                         aria-label="Remove Relationship"
                       />
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* Chronology & Timeline Events */}
-            <div className="space-y-3 pt-2 border-t border-[#121d33]">
-              <div className="flex items-center justify-between">
+            {/* Section 6: Chronology & Timeline */}
+            <section className="rounded-2xl bg-[#070e1c]/65 border border-white/[0.08] p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-mono font-bold text-slate-200">
-                    CHRONOLOGY &amp; TIMELINE ({timeline.length})
+                  <h3 className="font-sans text-[11px] font-semibold uppercase tracking-wider text-white/60">
+                    Chronology &amp; Timeline{' '}
+                    <span className="font-mono text-white/75 tabular-nums">
+                      ({timeline.length})
+                    </span>
                   </h3>
-                  <p className="text-[11px] font-mono text-slate-400">
+                  <p className="font-sans text-xs text-white/70 mt-1">
                     Log timestamped intelligence sightings, domain registrations, or incidents.
                   </p>
                 </div>
@@ -586,7 +594,7 @@ export function TargetForm({
                   type="button"
                   variant="outline"
                   size="sm"
-                  icon={<Plus className="w-3.5 h-3.5" />}
+                  icon={<Plus className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   onClick={addTimelineEvent}
                 >
                   Add Event
@@ -598,10 +606,11 @@ export function TargetForm({
                   {timeline.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-lg border border-[#16233b] bg-[#070b14]"
+                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-2xl border border-white/[0.08] bg-[#050a14]/65"
                     >
                       <div className="w-full sm:w-36">
                         <AstryxInput
+                          aria-label="Event date"
                           type="date"
                           value={item.date}
                           onChange={(e) =>
@@ -611,6 +620,7 @@ export function TargetForm({
                       </div>
                       <div className="flex-1">
                         <AstryxInput
+                          aria-label="Event description"
                           value={item.event}
                           onChange={(e) =>
                             updateTimelineEvent(item.id, { event: e.target.value })
@@ -620,6 +630,7 @@ export function TargetForm({
                       </div>
                       <div className="w-full sm:w-40">
                         <AstryxInput
+                          aria-label="Event source"
                           value={item.source || ''}
                           onChange={(e) =>
                             updateTimelineEvent(item.id, { source: e.target.value })
@@ -631,7 +642,7 @@ export function TargetForm({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        icon={<Trash2 className="w-4 h-4 text-slate-500 hover:text-rose-400" />}
+                        icon={<Trash2 className="w-4 h-4 text-white/65 hover:text-rose-300" strokeWidth={1.5} />}
                         onClick={() => removeTimelineEvent(item.id)}
                         aria-label="Remove Timeline Event"
                       />
@@ -639,10 +650,14 @@ export function TargetForm({
                   ))}
                 </div>
               )}
-            </div>
+            </section>
 
-            {/* Tags & Metadata */}
-            <div className="space-y-3 pt-2 border-t border-[#121d33]">
+            {/* Section 7: Tags & Forensic Notes */}
+            <section className="rounded-2xl bg-[#070e1c]/65 border border-white/[0.08] p-4 sm:p-5 space-y-4">
+              <h3 className="font-sans text-[11px] font-semibold uppercase tracking-wider text-white/60">
+                Tags &amp; Forensic Notes
+              </h3>
+
               <AstryxInput
                 label="Tags & Classifiers (comma-separated)"
                 value={tagInput}
@@ -652,21 +667,21 @@ export function TargetForm({
               />
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-mono font-medium text-slate-300">
-                  Forensic Notes & Intelligence Summary
+                <label className="block font-sans text-xs font-medium text-white/80">
+                  Forensic Notes &amp; Intelligence Summary
                 </label>
                 <textarea
                   rows={4}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Record investigative findings, operational history, observed aliases, or verified associations..."
-                  className="w-full px-3 py-2 rounded-md font-mono text-xs bg-[#070b14] border border-[#16233b] text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40"
+                  className={`w-full px-3.5 py-2.5 rounded-2xl font-sans text-sm bg-[#060c18]/65 hover:bg-[#0a1324]/75 focus:bg-[#0d182d]/85 border border-white/10 text-white placeholder:text-white/45 hover:border-white/20 focus:border-cyan-400 transition-colors ${FOCUS_RING}`}
                 />
               </div>
-            </div>
+            </section>
           </AstryxCardBody>
 
-          <AstryxCardFooter className="flex items-center justify-between border-t border-[#121d33] pt-4 mt-4">
+          <AstryxCardFooter className="flex items-center justify-between">
             <AstryxButton
               type="button"
               variant="outline"
@@ -679,7 +694,7 @@ export function TargetForm({
               type="submit"
               variant="primary"
               loading={isSubmitting}
-              icon={<Save className="w-4 h-4" />}
+              icon={<Save className="w-4 h-4" strokeWidth={1.75} />}
             >
               Save Target Dossier
             </AstryxButton>

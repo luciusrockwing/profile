@@ -70,6 +70,9 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
     const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
     const animFrameRef = useRef<number | null>(null);
     const isSettledRef = useRef(false);
+    const hasUserTransformedRef = useRef(false);
+    const didInitialFitRef = useRef(false);
+    const hoveredNodeIdRef = useRef<string | null>(null);
 
     const dragRef = useRef<{
       isDraggingCanvas: boolean;
@@ -84,7 +87,6 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
     });
     const didDragRef = useRef(false);
 
-    // Sync React props to refs so rAF loop never tears down
     const isSimulatingRef = useRef(isSimulating);
     const selectedNodeIdRef = useRef(selectedNodeId);
     const connectedNodeIdsRef = useRef(connectedNodeIds);
@@ -92,6 +94,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
     const pinnedNodeIdsRef = useRef<Set<string>>(new Set(pinnedNodeIds));
     const isPickingPathTargetRef = useRef(isPickingPathTarget);
     const onClearSelectionRef = useRef(onClearSelection);
+    const onZoomChangeRef = useRef(onZoomChange);
 
     const drawFrame = useCallback(() => {
       const canvas = canvasRef.current;
@@ -103,6 +106,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
       const { nodes, links, nodeMap } = simStateRef.current;
       const { x: tx, y: ty, scale } = transformRef.current;
       const activeSelectedId = selectedNodeIdRef.current;
+      const activeHoveredId = hoveredNodeIdRef.current;
       const activeConnectedIds = connectedNodeIdsRef.current;
       const activePathData = pathHighlightRef.current;
       const pinnedSet = pinnedNodeIdsRef.current;
@@ -114,10 +118,10 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
       ctx.translate(tx, ty);
       ctx.scale(scale, scale);
 
-      // Background grid
-      ctx.strokeStyle = '#0f172a';
+      // Subtle atmospheric grid over Midnight Weather gradient
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
       ctx.lineWidth = 1 / scale;
-      const gridSize = 40;
+      const gridSize = 44;
       const startX = Math.floor(-tx / scale / gridSize) * gridSize;
       const endX = startX + width / scale + gridSize;
       const startY = Math.floor(-ty / scale / gridSize) * gridSize;
@@ -142,12 +146,15 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
 
         const edgeKey = `${link.source}-->${link.target}::${link.label}`;
         const isPathLink = activePathData ? activePathData.edgeKeys.has(edgeKey) : false;
+        const isHoveredLink =
+          activeHoveredId !== null && (s.id === activeHoveredId || t.id === activeHoveredId);
         const isHighlighted = activePathData
           ? isPathLink
-          : !!(activeConnectedIds && activeConnectedIds.has(s.id) && activeConnectedIds.has(t.id));
+          : !!(activeConnectedIds && activeConnectedIds.has(s.id) && activeConnectedIds.has(t.id)) ||
+            isHoveredLink;
         const isDimmed = activePathData
           ? !isPathLink
-          : !!(activeConnectedIds && !isHighlighted);
+          : !!(activeConnectedIds && !isHighlighted && !isHoveredLink);
 
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
@@ -158,29 +165,29 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
           ctx.lineWidth = 3;
         } else if (isHighlighted) {
           ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2.2;
         } else if (isDimmed) {
-          ctx.strokeStyle = '#1e293b';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
           ctx.lineWidth = 1;
         } else {
-          ctx.strokeStyle = '#1e293b';
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.lineWidth = 1.25;
         }
         ctx.stroke();
 
         const showEdgeLabel =
           isPathLink ||
-          (isHighlighted && activeSelectedId !== null) ||
-          (scale > 0.92 && !activeConnectedIds && !activePathData);
+          isHoveredLink ||
+          (isHighlighted && activeSelectedId !== null);
 
         if (showEdgeLabel) {
           const midX = (s.x + t.x) / 2;
           const midY = (s.y + t.y) / 2 - 6;
-          ctx.font = isPathLink ? 'bold 9px monospace' : '9px monospace';
+          ctx.font = isPathLink ? 'bold 10px monospace' : '9px monospace';
           const textW = ctx.measureText(link.label).width;
-          ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
-          ctx.fillRect(midX - textW / 2 - 3, midY - 6, textW + 6, 12);
-          ctx.fillStyle = isPathLink ? '#a5f3fc' : isHighlighted ? '#7dd3fc' : '#64748b';
+          ctx.fillStyle = 'rgba(6, 11, 22, 0.88)';
+          ctx.fillRect(midX - textW / 2 - 5, midY - 7, textW + 10, 14);
+          ctx.fillStyle = isPathLink ? '#a5f3fc' : isHighlighted ? '#7dd3fc' : '#cbd5e1';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(link.label, midX, midY);
@@ -206,34 +213,39 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
       // Render Nodes
       for (const n of nodes) {
         const isSelected = activeSelectedId === n.id;
+        const isHovered = activeHoveredId === n.id;
         const isPathNode = activePathData ? activePathData.nodeIds.has(n.id) : false;
         const isConnected = activePathData
           ? isPathNode
           : !!(activeConnectedIds && activeConnectedIds.has(n.id));
         const isDimmed = activePathData
           ? !isPathNode
-          : !!(activeConnectedIds && !isConnected);
+          : !!(activeConnectedIds && !isConnected && !isHovered);
         const isPinned = pinnedSet.has(n.id);
 
         ctx.save();
         ctx.translate(n.x, n.y);
 
         const r = n.radius;
-        ctx.globalAlpha = isDimmed ? 0.2 : 1.0;
+        ctx.globalAlpha = isDimmed ? 0.24 : 1.0;
 
-        if (isSelected || isConnected || isPathNode) {
+        if (isSelected || isConnected || isPathNode || isHovered) {
           ctx.beginPath();
           ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
-          ctx.strokeStyle = isPathNode ? '#22d3ee' : isSelected ? '#38bdf8' : '#0ea5e9';
+          ctx.strokeStyle = isPathNode
+            ? '#22d3ee'
+            : isSelected || isHovered
+            ? '#38bdf8'
+            : '#06b6d4';
           ctx.lineWidth = isSelected || isPathNode ? 2.5 : 1.5;
-          if (!isPathNode) ctx.setLineDash([4, 3]);
+          if (!isPathNode && !isHovered) ctx.setLineDash([4, 3]);
           ctx.stroke();
           ctx.setLineDash([]);
         }
 
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#0a0f1d';
+        ctx.fillStyle = 'rgba(9, 16, 31, 0.92)';
         ctx.fill();
         ctx.strokeStyle = isPathNode ? '#22d3ee' : n.color;
         ctx.lineWidth = isSelected || isPathNode ? 3 : 2;
@@ -276,36 +288,38 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
           ctx.translate(px, py);
           ctx.rotate(Math.PI / 4);
           ctx.fillStyle = '#06b6d4';
-          ctx.strokeStyle = '#070b14';
+          ctx.strokeStyle = '#04070e';
           ctx.lineWidth = 1.5;
           ctx.fillRect(-4, -4, 8, 8);
           ctx.strokeRect(-4, -4, 8, 8);
           ctx.restore();
         }
 
-        ctx.font = `${isSelected || isPathNode ? 'bold 12px' : '10px'} monospace`;
+        ctx.font = `${isSelected || isPathNode || isHovered ? '600 12px' : '500 11px'} system-ui, -apple-system, sans-serif`;
         const displayLabel =
-          !isSelected && !isPathNode && n.label.length > 20 ? `${n.label.slice(0, 18)}…` : n.label;
+          !isSelected && !isPathNode && !isHovered && n.label.length > 22
+            ? `${n.label.slice(0, 20)}…`
+            : n.label;
         const labelW = ctx.measureText(displayLabel).width;
-        ctx.fillStyle = 'rgba(7, 11, 20, 0.78)';
-        ctx.fillRect(-labelW / 2 - 4, r + 3, labelW + 8, n.type !== 'target' ? 25 : 14);
+        ctx.fillStyle = 'rgba(6, 11, 22, 0.84)';
+        ctx.fillRect(-labelW / 2 - 6, r + 4, labelW + 12, n.type !== 'target' ? 27 : 16);
 
         ctx.fillStyle =
-          isSelected || isPathNode
+          isSelected || isPathNode || isHovered
             ? '#ffffff'
             : isConnected
-            ? '#e2e8f0'
+            ? '#f8fafc'
             : isDimmed
-            ? '#475569'
-            : '#cbd5e1';
+            ? 'rgba(255, 255, 255, 0.45)'
+            : 'rgba(255, 255, 255, 0.88)';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
-        ctx.fillText(displayLabel, 0, r + 5);
+        ctx.fillText(displayLabel, 0, r + 6);
 
         if (n.type !== 'target') {
           ctx.font = '8px monospace';
-          ctx.fillStyle = '#64748b';
-          ctx.fillText(n.type.toUpperCase(), 0, r + 18);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.fillText(n.type.toUpperCase(), 0, r + 20);
         }
 
         ctx.restore();
@@ -329,6 +343,12 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
           isSettledRef.current = res.settled;
           if (!res.settled) {
             needsNextFrame = true;
+          } else if (!didInitialFitRef.current && !hasUserTransformedRef.current) {
+            didInitialFitRef.current = true;
+            const { width, height } = sizeRef.current;
+            const fitted = computeFitViewportTransform(simStateRef.current.nodes, width, height);
+            transformRef.current = fitted;
+            onZoomChangeRef.current(fitted.scale);
           }
         }
 
@@ -356,7 +376,6 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
       scheduleFrame();
     }, [scheduleFrame]);
 
-    // Sync props to refs and request render
     useEffect(() => {
       isSimulatingRef.current = isSimulating;
       if (isSimulating) {
@@ -394,7 +413,10 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
       onClearSelectionRef.current = onClearSelection;
     }, [onClearSelection]);
 
-    // Rebuild simulation state when graph changes
+    useEffect(() => {
+      onZoomChangeRef.current = onZoomChange;
+    }, [onZoomChange]);
+
     useEffect(() => {
       for (const n of graph.nodes) {
         if (n.avatarUrl && !imageCacheRef.current.has(n.avatarUrl)) {
@@ -412,26 +434,23 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
 
     const resetViewport = useCallback(() => {
       const { width, height } = sizeRef.current;
-      const scale = 0.95;
-      transformRef.current = {
-        x: width / 2 - 500 * scale,
-        y: height / 2 - 350 * scale,
-        scale,
-      };
-      onZoomChange(scale);
+      const fitted = computeFitViewportTransform(simStateRef.current.nodes, width, height);
+      transformRef.current = fitted;
+      onZoomChangeRef.current(fitted.scale);
       scheduleFrame();
-    }, [onZoomChange, scheduleFrame]);
+    }, [scheduleFrame]);
 
     const fitToViewport = useCallback(() => {
       const { width, height } = sizeRef.current;
       const next = computeFitViewportTransform(simStateRef.current.nodes, width, height);
       transformRef.current = next;
-      onZoomChange(next.scale);
+      onZoomChangeRef.current(next.scale);
       scheduleFrame();
-    }, [onZoomChange, scheduleFrame]);
+    }, [scheduleFrame]);
 
     const zoomBy = useCallback(
       (factor: number) => {
+        hasUserTransformedRef.current = true;
         const { width, height } = sizeRef.current;
         const { x, y, scale } = transformRef.current;
         const newScale = Math.max(0.3, Math.min(3, scale * factor));
@@ -443,14 +462,15 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
           y: centerY - (centerY - y) * (newScale / scale),
           scale: newScale,
         };
-        onZoomChange(newScale);
+        onZoomChangeRef.current(newScale);
         scheduleFrame();
       },
-      [onZoomChange, scheduleFrame]
+      [scheduleFrame]
     );
 
     const focusNode = useCallback(
       (nodeId: string) => {
+        hasUserTransformedRef.current = true;
         const node = simStateRef.current.nodeMap.get(nodeId);
         if (!node) return;
         const { width, height } = sizeRef.current;
@@ -459,10 +479,10 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
           y: height / 2 - node.y * 1.2,
           scale: 1.2,
         };
-        onZoomChange(1.2);
+        onZoomChangeRef.current(1.2);
         scheduleFrame();
       },
-      [onZoomChange, scheduleFrame]
+      [scheduleFrame]
     );
 
     const exportPng = useCallback(() => {
@@ -474,7 +494,11 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
       const exportCtx = exportCanvas.getContext('2d');
       if (!exportCtx) return;
 
-      exportCtx.fillStyle = '#070b14';
+      const grad = exportCtx.createLinearGradient(0, 0, 0, exportCanvas.height);
+      grad.addColorStop(0, '#0d172a');
+      grad.addColorStop(0.45, '#080f1d');
+      grad.addColorStop(1, '#04070e');
+      exportCtx.fillStyle = grad;
       exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
       exportCtx.drawImage(canvas, 0, 0);
 
@@ -497,7 +521,6 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
       [resetViewport, fitToViewport, zoomBy, focusNode, exportPng]
     );
 
-    // ResizeObserver instead of 60Hz getBoundingClientRect()
     useEffect(() => {
       const container = containerRef.current;
       const canvas = canvasRef.current;
@@ -533,7 +556,6 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
       };
     }, [resetViewport, scheduleFrame]);
 
-    // Global mouseup + non-passive wheel listener
     useEffect(() => {
       const handleMouseUp = () => {
         if (
@@ -555,6 +577,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
       const onWheel = (e: WheelEvent) => {
         e.preventDefault();
         if (!canvas) return;
+        hasUserTransformedRef.current = true;
         const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
         const rect = canvas.getBoundingClientRect();
         const mouseX = e.clientX - rect.left;
@@ -568,7 +591,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
           y: mouseY - (mouseY - y) * (newScale / scale),
           scale: newScale,
         };
-        onZoomChange(newScale);
+        onZoomChangeRef.current(newScale);
         scheduleFrame();
       };
 
@@ -640,6 +663,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
         dragRef.current.draggedNode.vy = 0;
         wakeSimulation();
       } else if (dragRef.current.isDraggingCanvas) {
+        hasUserTransformedRef.current = true;
         const canvas = canvasRef.current;
         if (!canvas) return;
         const rect = canvas.getBoundingClientRect();
@@ -655,13 +679,32 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
         dragRef.current.startX = rawX;
         dragRef.current.startY = rawY;
         scheduleFrame();
+      } else {
+        const coords = getCanvasCoords(e);
+        const hovered = hitTestNode(simStateRef.current.nodes, coords.x, coords.y);
+        const nextHoverId = hovered?.id || null;
+        const canvas = canvasRef.current;
+        if (canvas) {
+          canvas.style.cursor = nextHoverId ? 'pointer' : 'grab';
+        }
+        if (hoveredNodeIdRef.current !== nextHoverId) {
+          hoveredNodeIdRef.current = nextHoverId;
+          scheduleFrame();
+        }
+      }
+    };
+
+    const handleMouseLeave = () => {
+      if (hoveredNodeIdRef.current !== null) {
+        hoveredNodeIdRef.current = null;
+        scheduleFrame();
       }
     };
 
     return (
       <div
         ref={containerRef}
-        className="flex-1 w-full h-full cursor-grab active:cursor-grabbing relative"
+        className="flex-1 w-full h-full relative"
       >
         <canvas
           ref={canvasRef}
@@ -669,7 +712,8 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(
           onMouseDown={handleMouseDown}
           onDoubleClick={handleDoubleClick}
           onMouseMove={handleMouseMove}
-          className="w-full h-full block"
+          onMouseLeave={handleMouseLeave}
+          className="w-full h-full block cursor-grab active:cursor-grabbing"
         />
       </div>
     );

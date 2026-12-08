@@ -40,11 +40,11 @@ export const AstryxSelect = forwardRef<HTMLSelectElement, AstryxSelectProps>(
     const resolvedHint = hint || helperText;
 
     return (
-      <div className="w-full space-y-1">
+      <div className="w-full space-y-1.5">
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-xs font-mono text-slate-300 uppercase tracking-wide"
+            className="block text-xs font-sans font-medium text-white/80"
           >
             {label}
           </label>
@@ -53,29 +53,29 @@ export const AstryxSelect = forwardRef<HTMLSelectElement, AstryxSelectProps>(
           <select
             id={selectId}
             ref={ref}
-            className={`w-full appearance-none bg-[#070b14] border text-slate-100 font-mono text-xs rounded-md pl-3 pr-8 py-2 transition-colors cursor-pointer ${
+            className={`w-full min-h-[38px] appearance-none bg-[#060c18]/65 hover:bg-[#0a1324]/75 focus:bg-[#0d182d]/85 backdrop-blur-md border text-white font-sans text-xs rounded-2xl pl-3.5 pr-8 py-2 transition-colors duration-200 cursor-pointer ${
               resolvedError
-                ? 'border-rose-500/80 focus:border-rose-400'
-                : 'border-[#16233b] hover:border-[#1e2d4d] focus:border-cyan-500'
+                ? 'border-rose-400/75 focus:border-rose-300'
+                : 'border-white/10 hover:border-white/20 focus:border-cyan-400'
             } ${FOCUS_RING} ${className}`}
             {...props}
           >
             {options
               ? options.map((opt) => (
-                  <option key={opt.value} value={opt.value} className="bg-[#070b14] text-slate-100">
+                  <option key={opt.value} value={opt.value} className="bg-[#080f1e] text-white">
                     {opt.label}
                   </option>
                 ))
               : children}
           </select>
-          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-            <ChevronDown className="w-4 h-4" />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 z-10 text-white/70 pointer-events-none">
+            <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
           </span>
         </div>
         {resolvedError ? (
-          <p className="text-[11px] font-mono text-rose-400 mt-1">{resolvedError}</p>
+          <p className="text-[11px] font-sans text-rose-300 mt-1">{resolvedError}</p>
         ) : resolvedHint ? (
-          <p className="text-[11px] font-mono text-slate-500 mt-1">{resolvedHint}</p>
+          <p className="text-[11px] font-sans text-white/60 mt-1">{resolvedHint}</p>
         ) : null}
       </div>
     );

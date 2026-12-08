@@ -25,12 +25,12 @@ Profile photos and evidence assets are loaded directly by the operator's web bro
 ## Screenshots
 
 ### Interactive Entity Link Graph
-Explore connection topologies, organizational bridges, and shared infrastructure clusters in an interactive force canvas.
+Explore connection topologies, organizational bridges, and shared infrastructure clusters in an interactive force canvas with a 3-zone header, single-line filter rail, and centered floating dock.
 
 ![Entity Link Graph](public/screenshots/screenshot_desktop.png)
 
 ### Investigation Dossiers Dashboard
-High-density target cards styled with Meta's Astryx design system, featuring live surveillance indicators, category badges, handle slots, and direct profile actions.
+Weather-inspired hero metrics and frosted-glass dossier cards built with Astryx primitives over a deep night gradient, featuring semantic status indicators, hairline handle slot lists, and direct profile actions.
 
 ![Investigation Dossiers](public/screenshots/dossiers_view.png)
 
@@ -40,10 +40,14 @@ Real-time database payload metrics, portable JSON backup exports, and zero-binar
 ![Storage Telemetry](public/screenshots/storage_view.png)
 
 ### Responsive Mobile Interface
-Full-featured responsive layout adapted for tablet and mobile devices with touch navigation.
+Full-featured mobile experience across Entity Graph, Dossiers, and Storage views with a single-row navigation menu, horizontally scrollable filter rail, and centered floating dock.
 
 <p align="center">
-  <img src="public/screenshots/screenshot_mobile.png" alt="Mobile Viewport" width="340" />
+  <img src="public/screenshots/screenshot_mobile.png" alt="Mobile Entity Graph Viewport" width="250" />
+  &nbsp;
+  <img src="public/screenshots/mobile_dossiers.png" alt="Mobile Dossiers Viewport" width="250" />
+  &nbsp;
+  <img src="public/screenshots/mobile_storage.png" alt="Mobile Storage Viewport" width="250" />
 </p>
 
 ---
@@ -53,7 +57,7 @@ Full-featured responsive layout adapted for tablet and mobile devices with touch
 - **Interactive Entity Link Graph**: Canvas-based physics graph that links individuals, corporate shells, syndicates, and handle slots with dynamic node filtering, zoom navigation, and slide-in inspector drawer.
 - **Zero-Blob Media Architecture**: The server strictly stores raw URL text strings in JSON. No binary files, image uploads, or S3 object buckets exist on the host server.
 - **Client-Direct Asset Loading**: Operator browsers fetch images directly from the target endpoint with `referrerPolicy="no-referrer"`, preventing target servers from tracing requests back to the OSINT host.
-- **Meta Astryx Design System**: Fully redesigned using Astryx component primitives (`AstryxCard`, `AstryxBadge`, `AstryxButton`, `AstryxInput`, `AstryxSelect`, `AstryxModal`, `AstryxDrawer`, `AstryxTable`, `AstryxAvatar`) in an obsidian dark cyber theme with cyan (`#06b6d4`) and emerald (`#10b981`) accents.
+- **Astryx Frosted Glass Design System (iOS Weather Midnight Variant)**: Styled across local Astryx component primitives (`AstryxCard`, `AstryxBadge`, `AstryxButton`, `AstryxInput`, `AstryxSelect`, `AstryxSegmentedControl`, `AstryxModal`, `AstryxDrawer`, `AstryxTable`, `AstryxAvatar`) with a full-page `#0d172a` to `#04070e` midnight blue-black gradient, dark-tinted translucent frosted glass surfaces (`16–20px` radii, hairline `white/10` borders), iOS-style sheets with top grabbers, and cyan (`#06b6d4`) as the primary action and active filter accent.
 - **Online Handle & Account Slots**: Categorized handle slots across 18+ platforms (Twitter/X, Telegram, GitHub, LinkedIn, Darkweb .onion, Crypto Wallets, Custom) with verification status (`verified`, `suspected`, `impersonator`).
 - **Forensic Checksums**: Deterministic SHA-256 cryptographic digest calculation per target profile for evidentiary chain-of-custody verification.
 - **One-Click Dossier Reports**: Instant exportable and printable plaintext intelligence briefs.
@@ -93,19 +97,23 @@ Full-featured responsive layout adapted for tablet and mobile devices with touch
 
 ## AI Agent Setup
 
-#copy this to agent and setup on user device
+#copy this to agent and setup your forked target workspace
 ```text
-You are an autonomous setup engineer for SPECTER OSINT. Follow these instructions:
-1. Clone repository and enter project directory:
-   git clone <REPO_URL> && cd specter-osint
+You are an autonomous setup engineer customizing a GitHub fork of SPECTER OSINT for a dedicated investigation target. Follow these instructions:
+1. Ensure the user has forked this repository on GitHub first, then clone their fork and enter the project directory:
+   git clone <FORK_REPO_URL> && cd <FORK_REPO_DIR>
 2. Install project dependencies:
    npm install
 3. Validate unit test suite and production build:
    npx tsx --test lib/osint-engine.test.ts && npm run build
 4. Start local development server on port 3000:
    npm run dev -- -p 3000
-5. Verify http://localhost:3000 is accepting connections and ask the user:
-   "SPECTER OSINT platform is operational on http://localhost:3000. Do you need any help to set up demo dossiers (e.g. PhishPhantom, KryptosSyndicate, VortexRaven) or register new intelligence targets?"
+5. Verify http://localhost:3000 is accepting connections, then ask the user for:
+   - Their forked GitHub repository details (fork GitHub URL, repository title, and investigation scope).
+   - Their target dossier information to track (codename/alias, optional real name, category, status/priority, HTTP/HTTPS avatar URL only, affiliated companies/groups, social/infrastructure handles, tags, and analyst notes).
+6. Once the user provides the target and fork information:
+   - Replace the existing demo dossiers with the user's new target data (strictly preserving the Zero-Blob rule: HTTP/HTTPS URLs only, zero binary or base64 data).
+   - Rebuild README.md specifically for this forked GitHub repository and target investigation (custom title, fork GitHub links, target intelligence summary, and updated screenshots instead of keeping the upstream template README).
 ```
 
 ---

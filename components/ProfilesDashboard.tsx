@@ -1,23 +1,24 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Search, UserPlus, Tag, X, RotateCcw } from 'lucide-react';
+import { Search, UserPlus, X, RotateCcw } from 'lucide-react';
 import { OsintTarget, TargetCategory, TargetStatus } from '@/lib/osint-types';
 import { TargetCard } from './TargetCard';
 import {
+  computeTargetMetrics,
   filterTargets,
   sortTargets,
   TARGET_CATEGORIES,
-  TARGET_STATUSES,
   TargetSortBy,
 } from '@/lib/osint-engine';
 import { AstryxButton } from './astryx/Button';
-import { AstryxBadge } from './astryx/Badge';
 import { AstryxInput } from './astryx/Input';
 import { AstryxSelect } from './astryx/Select';
+import { AstryxSegmentedControl } from './astryx/SegmentedControl';
 
 interface ProfilesDashboardProps {
   targets: OsintTarget[];
+  isLoading?: boolean;
   onSelectTarget: (target: OsintTarget) => void;
   onEditTarget: (target: OsintTarget) => void;
   onDeleteTarget: (id: string) => void;
@@ -29,16 +30,16 @@ const CATEGORY_FILTER_OPTIONS = [
   ...TARGET_CATEGORIES,
 ];
 
-const STATUS_FILTER_OPTIONS = [
-  { value: 'all', label: 'All Statuses' },
-  ...TARGET_STATUSES.map((s) => ({
-    value: s.value,
-    label: s.value.charAt(0).toUpperCase() + s.value.slice(1),
-  })),
+const STATUS_SEGMENT_OPTIONS: Array<{ value: TargetStatus | 'all'; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'surveillance', label: 'Surveillance' },
+  { value: 'flagged', label: 'Flagged' },
 ];
 
 export function ProfilesDashboard({
   targets,
+  isLoading = false,
   onSelectTarget,
   onEditTarget,
   onDeleteTarget,
@@ -55,6 +56,18 @@ export function ProfilesDashboard({
     targets.forEach((t) => t.tags.forEach((tag) => tagSet.add(tag)));
     return Array.from(tagSet);
   }, [targets]);
+
+  const metrics = useMemo(() => computeTargetMetrics(targets), [targets]);
+
+  const activeTargetCount = useMemo(
+    () => targets.filter((t) => t.status === 'active').length,
+    [targets]
+  );
+
+  const flaggedTargetCount = useMemo(
+    () => targets.filter((t) => t.status === 'flagged').length,
+    [targets]
+  );
 
   const filtered = useMemo(() => {
     const matched = filterTargets(targets, {
@@ -79,107 +92,132 @@ export function ProfilesDashboard({
     selectedStatus !== 'all' ||
     Boolean(selectedTag);
 
+  const heroNumeral = hasActiveFilters ? filtered.length : activeTargetCount;
+  const heroLabel = hasActiveFilters ? 'MATCHING TARGETS' : 'ACTIVE TARGETS';
+
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#090e18] border border-[#121d33]">
-        <div>
-          <h2 className="text-base font-mono font-bold text-slate-100 flex items-center space-x-2">
-            <span>TARGET INVESTIGATION DOSSIERS</span>
-            <AstryxBadge variant="subtle" color="cyan">
-              {filtered.length} OF {targets.length} DOSSIERS
-            </AstryxBadge>
-          </h2>
-          <p className="text-xs font-mono text-slate-400 mt-1">
-            Browse active intelligence files, inspect identified handle slots, and manage corporate
-            associations
-          </p>
+    <div className="max-w-7xl mx-auto w-full py-7 px-4 sm:px-6 lg:px-8 space-y-6">
+      {/* Weather Hero Summary Block */}
+      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-2">
+        <div className="flex items-center gap-4 sm:gap-5">
+          <div className="font-sans text-6xl sm:text-7xl font-light tracking-tight text-white tabular-nums leading-none select-none">
+            {heroNumeral}
+          </div>
+          <div className="space-y-1">
+            <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-white/60">
+              {heroLabel}
+            </div>
+            <h1 className="font-sans text-lg font-semibold text-white tracking-tight">
+              Target Dossiers
+            </h1>
+            <p className="font-sans text-xs text-white/75 tabular-nums">
+              {targets.length} total dossiers · {flaggedTargetCount} flagged · {metrics.totalHandles} handle slots
+            </p>
+          </div>
         </div>
 
-        <AstryxButton variant="primary" icon={<UserPlus className="w-4 h-4" />} onClick={onAddNew}>
-          Add New Target
-        </AstryxButton>
-      </div>
+        {/* Hero Controls: iOS Segmented Status + Translucent Search */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:max-w-2xl lg:justify-end">
+          <div className="overflow-x-auto no-scrollbar shrink-0">
+            <AstryxSegmentedControl
+              size="md"
+              ariaLabel="Filter targets by status"
+              value={selectedStatus}
+              onChange={(v) => setSelectedStatus(v)}
+              options={STATUS_SEGMENT_OPTIONS}
+            />
+          </div>
 
-      <div className="p-4 rounded-xl bg-[#070b14] border border-[#121d33] space-y-3 font-mono text-xs">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
-          <div className="flex-1">
+          <div className="flex-1 min-w-[200px]">
             <AstryxInput
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by alias, real name, handle (@username), company, email..."
+              placeholder="Search alias, handle, org..."
               aria-label="Search dossiers"
-              leftIcon={<Search className="w-4 h-4 text-slate-500" />}
+              leftIcon={<Search className="w-4 h-4 text-white/70" strokeWidth={1.5} />}
               actionSlot={
                 searchQuery ? (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="text-slate-500 hover:text-slate-300"
+                    className="text-white/65 hover:text-white cursor-pointer"
                     aria-label="Clear dossier search"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 ) : undefined
               }
             />
           </div>
+        </div>
+      </section>
 
-          <div className="w-full md:w-44">
-            <AstryxSelect
-              aria-label="Filter by category"
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value as TargetCategory | 'all')}
-              options={CATEGORY_FILTER_OPTIONS}
-            />
+      {/* Secondary Glass Filter Bar: Category, Sort & Tags */}
+      <div className="p-4 rounded-[20px] bg-[#0b1426]/70 backdrop-blur-xl border border-white/10 space-y-3 text-xs shadow-[0_10px_34px_rgba(0,0,0,0.42)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 flex-1">
+            <div className="w-full sm:w-48">
+              <AstryxSelect
+                aria-label="Filter by category"
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value as TargetCategory | 'all')}
+                options={CATEGORY_FILTER_OPTIONS}
+              />
+            </div>
+
+            <div className="w-full sm:w-40">
+              <AstryxSelect
+                aria-label="Sort dossiers"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as TargetSortBy)}
+                options={[
+                  { value: 'updated', label: 'Sort: Recent' },
+                  { value: 'priority', label: 'Sort: Priority' },
+                  { value: 'alias', label: 'Sort: Alias A-Z' },
+                ]}
+              />
+            </div>
+
+            {hasActiveFilters && (
+              <AstryxButton
+                variant="outline"
+                size="md"
+                icon={<RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                onClick={clearFilters}
+                title="Reset all search filters"
+              >
+                Reset
+              </AstryxButton>
+            )}
           </div>
 
-          <div className="w-full md:w-40">
-            <AstryxSelect
-              aria-label="Filter by status"
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value as TargetStatus | 'all')}
-              options={STATUS_FILTER_OPTIONS}
-            />
-          </div>
-
-          <div className="w-full md:w-36">
-            <AstryxSelect
-              aria-label="Sort dossiers"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as TargetSortBy)}
-              options={[
-                { value: 'updated', label: 'Sort: Recent' },
-                { value: 'priority', label: 'Sort: Priority' },
-                { value: 'alias', label: 'Sort: Alias A-Z' },
-              ]}
-            />
-          </div>
-
-          {hasActiveFilters && (
+          <div className="flex items-center justify-between sm:justify-end gap-3">
+            <span className="font-mono text-[11px] text-white/60 tabular-nums">
+              {filtered.length} of {targets.length} shown
+            </span>
             <AstryxButton
-              variant="outline"
-              size="md"
-              icon={<RotateCcw className="w-3.5 h-3.5" />}
-              onClick={clearFilters}
-              title="Reset all search filters"
+              variant="secondary"
+              size="sm"
+              icon={<UserPlus className="w-3.5 h-3.5" strokeWidth={1.5} />}
+              onClick={onAddNew}
             >
-              Reset
+              New Dossier
             </AstryxButton>
-          )}
+          </div>
         </div>
 
         {allTags.length > 0 && (
-          <div className="flex items-center space-x-2 pt-2 border-t border-[#121d33] overflow-x-auto pb-1">
-            <span className="text-[10px] text-slate-500 uppercase tracking-wide shrink-0">
-              Filter by Tag:
+          <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 pt-3 border-t border-white/[0.08] overflow-x-auto no-scrollbar">
+            <span className="font-sans text-[11px] uppercase tracking-wider font-semibold text-white/60 mr-1.5 shrink-0">
+              Tags
             </span>
             <button
               type="button"
               onClick={() => setSelectedTag('')}
-              className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors shrink-0 ${
+              className={`px-2.5 py-1 rounded-full text-xs font-sans font-medium whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
                 selectedTag === ''
-                  ? 'bg-cyan-950/60 text-cyan-300 border border-cyan-500/40'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'bg-cyan-500/20 text-cyan-100 border border-cyan-400/40'
+                  : 'text-white/70 hover:text-white hover:bg-white/[0.06] border border-transparent'
               }`}
             >
               All
@@ -189,30 +227,63 @@ export function ProfilesDashboard({
                 key={tag}
                 type="button"
                 onClick={() => setSelectedTag(selectedTag === tag ? '' : tag)}
-                className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-mono transition-colors shrink-0 border ${
+                className={`px-2.5 py-1 rounded-full text-xs font-mono whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
                   selectedTag === tag
-                    ? 'bg-cyan-950/80 text-cyan-300 border-cyan-500/60 font-semibold'
-                    : 'bg-[#090e18] text-slate-400 hover:text-slate-200 border-[#16233b]'
+                    ? 'bg-cyan-500/20 text-cyan-100 border border-cyan-400/40 font-medium'
+                    : 'text-white/70 hover:text-white hover:bg-white/[0.06] border border-transparent'
                 }`}
               >
-                <Tag className="w-2.5 h-2.5 text-slate-500" />
-                <span>{tag}</span>
+                {tag.startsWith('#') ? tag : `#${tag}`}
               </button>
             ))}
           </div>
         )}
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="p-12 text-center rounded-xl bg-[#070b14] border border-[#121d33] space-y-3 font-mono">
-          <p className="text-slate-400 text-sm">
+      {/* Loading, Empty, or Frosted Card Grid */}
+      {isLoading && targets.length === 0 ? (
+        <div
+          aria-label="Loading dossiers"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+        >
+          {[0, 1, 2].map((idx) => (
+            <div
+              key={idx}
+              className="h-72 rounded-[20px] bg-[#0b1426]/65 backdrop-blur-xl border border-white/10 p-5 animate-pulse flex flex-col justify-between"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-white/10 shrink-0" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-32 rounded bg-white/10" />
+                  <div className="h-3 w-24 rounded bg-white/[0.06]" />
+                </div>
+              </div>
+              <div className="space-y-2.5">
+                <div className="h-9 rounded-xl bg-white/[0.06]" />
+                <div className="h-9 rounded-xl bg-white/[0.06]" />
+                <div className="h-9 rounded-xl bg-white/[0.06]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="p-12 text-center rounded-[20px] bg-[#0b1426]/70 backdrop-blur-xl border border-white/10 space-y-3.5 shadow-[0_10px_34px_rgba(0,0,0,0.42)]">
+          <p className="font-sans text-[11px] uppercase tracking-wider font-semibold text-white/60">
+            No matches
+          </p>
+          <p className="font-sans text-white text-base font-medium">
             No target investigation dossiers match active filters.
           </p>
-          {hasActiveFilters && (
-            <AstryxButton variant="secondary" size="sm" onClick={clearFilters}>
-              Clear Active Filters
+          <div className="pt-1 flex items-center justify-center gap-2.5">
+            {hasActiveFilters && (
+              <AstryxButton variant="secondary" size="sm" onClick={clearFilters}>
+                Clear Active Filters
+              </AstryxButton>
+            )}
+            <AstryxButton variant="primary" size="sm" onClick={onAddNew}>
+              Add New Target
             </AstryxButton>
-          )}
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

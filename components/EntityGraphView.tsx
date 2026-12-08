@@ -39,7 +39,6 @@ export function EntityGraphView({
 }: EntityGraphViewProps) {
   const canvasHandleRef = useRef<GraphCanvasHandle | null>(null);
 
-  // Layer & status filters
   const [includeCompanies, setIncludeCompanies] = useState(true);
   const [includeGroups, setIncludeGroups] = useState(true);
   const [includeHandles, setIncludeHandles] = useState(true);
@@ -47,13 +46,11 @@ export function EntityGraphView({
   const [statusFilter, setStatusFilter] = useState<'all' | TargetStatus>('all');
   const [isSimulating, setIsSimulating] = useState(true);
 
-  // Search, selection & ego isolation
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [egoDepth, setEgoDepth] = useState<'full' | 1 | 2>('full');
   const [showTopologyPanel, setShowTopologyPanel] = useState(false);
 
-  // Pathfinder & pinned nodes
   const [pathSourceId, setPathSourceId] = useState<string | null>(null);
   const [pathTargetId, setPathTargetId] = useState<string | null>(null);
   const [isPickingPathTarget, setIsPickingPathTarget] = useState(false);
@@ -156,6 +153,7 @@ export function EntityGraphView({
         setPathTargetId(nodeId);
         setIsPickingPathTarget(false);
       }
+      setShowTopologyPanel(false);
       setSelectedNodeId(nodeId);
     },
     [isPickingPathTarget, pathSourceId]
@@ -187,7 +185,7 @@ export function EntityGraphView({
   }, []);
 
   return (
-    <div className="relative w-full h-[calc(100vh-7rem)] md:h-[calc(100vh-4rem)] bg-[#070b14] overflow-hidden select-none flex flex-col">
+    <div className="relative w-full h-[calc(100vh-3.5rem)] bg-transparent overflow-hidden select-none flex flex-col">
       <GraphControlsBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -214,61 +212,8 @@ export function EntityGraphView({
         onToggleSimulating={() => setIsSimulating((v) => !v)}
       />
 
-      {/* Pathfinder Mode Banner */}
-      {(isPickingPathTarget || (pathSourceId && pathTargetId)) && (
-        <div className="absolute top-18 left-1/2 -translate-x-1/2 z-20 pointer-events-auto bg-[#0a0e18]/95 backdrop-blur-md border border-cyan-500/50 rounded-lg px-3 py-2 shadow-xl flex items-center space-x-3 text-xs font-mono max-w-[92vw]">
-          <Route className="w-4 h-4 text-cyan-400 shrink-0" />
-          {isPickingPathTarget ? (
-            <span className="text-slate-200 truncate">
-              Pathfinder: Select destination node on canvas or via search (from{' '}
-              <span className="text-cyan-300 font-bold">
-                {nodeLookup.get(pathSourceId || '')?.label || 'Entity'}
-              </span>
-              )
-            </span>
-          ) : activePath ? (
-            <span className="text-slate-200 truncate tabular-nums">
-              Shortest Path:{' '}
-              <span className="text-cyan-300 font-bold">
-                {nodeLookup.get(pathSourceId || '')?.label}
-              </span>{' '}
-              →{' '}
-              <span className="text-cyan-300 font-bold">
-                {nodeLookup.get(pathTargetId || '')?.label}
-              </span>{' '}
-              · {activePath.hopCount} {activePath.hopCount === 1 ? 'hop' : 'hops'}
-            </span>
-          ) : (
-            <span className="text-amber-300 truncate">
-              No connection path found under active filters
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={clearPathfinder}
-            className="text-slate-400 hover:text-slate-100 p-0.5 rounded hover:bg-[#121d33] shrink-0"
-            aria-label="Clear pathfinder"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* Bridge & Cluster Topology Radar Panel */}
-      {showTopologyPanel && (
-        <TopologyRadarPanel
-          topology={topology}
-          onFocusBridge={(nodeId) => {
-            if (egoDepth !== 'full') setEgoDepth('full');
-            setShowTopologyPanel(false);
-            focusOnNode(nodeId);
-          }}
-          onClose={() => setShowTopologyPanel(false)}
-        />
-      )}
-
-      {/* Interactive Canvas */}
-      <div className="flex-1 w-full h-full relative">
+      {/* Interactive Canvas Stage */}
+      <div className="flex-1 w-full relative overflow-hidden">
         <GraphCanvas
           ref={canvasHandleRef}
           graph={rawGraph}
@@ -284,16 +229,71 @@ export function EntityGraphView({
           onZoomChange={setZoomLevel}
         />
 
+        {/* Pathfinder Mode Banner */}
+        {(isPickingPathTarget || (pathSourceId && pathTargetId)) && (
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-auto bg-[#09101f]/90 backdrop-blur-xl border border-cyan-400/40 rounded-2xl px-3.5 py-2 shadow-xl flex items-center gap-2.5 text-xs font-sans max-w-[92vw]">
+            <Route className="w-4 h-4 text-cyan-300 shrink-0" strokeWidth={1.5} />
+            {isPickingPathTarget ? (
+              <span className="text-white/90 truncate">
+                Select destination node on canvas or via search (from{' '}
+                <span className="text-cyan-300 font-semibold">
+                  {nodeLookup.get(pathSourceId || '')?.label || 'Entity'}
+                </span>
+                )
+              </span>
+            ) : activePath ? (
+              <span className="text-white/90 truncate tabular-nums">
+                Path:{' '}
+                <span className="text-cyan-300 font-semibold">
+                  {nodeLookup.get(pathSourceId || '')?.label}
+                </span>{' '}
+                →{' '}
+                <span className="text-cyan-300 font-semibold">
+                  {nodeLookup.get(pathTargetId || '')?.label}
+                </span>{' '}
+                <span className="font-mono text-white/65">
+                  · {activePath.hopCount} {activePath.hopCount === 1 ? 'hop' : 'hops'}
+                </span>
+              </span>
+            ) : (
+              <span className="text-amber-200 truncate">
+                No connection path found under active filters
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={clearPathfinder}
+              className="text-white/70 hover:text-white p-1 rounded-full hover:bg-white/10 shrink-0 cursor-pointer"
+              aria-label="Clear pathfinder"
+            >
+              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+          </div>
+        )}
+
+        {/* Bridge & Cluster Topology Radar Panel */}
+        {showTopologyPanel && (
+          <TopologyRadarPanel
+            topology={topology}
+            onFocusBridge={(nodeId) => {
+              if (egoDepth !== 'full') setEgoDepth('full');
+              setShowTopologyPanel(false);
+              focusOnNode(nodeId);
+            }}
+            onClose={() => setShowTopologyPanel(false)}
+          />
+        )}
+
         {rawGraph.nodes.length === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="pointer-events-auto bg-[#0a0e18]/95 border border-[#121d33] rounded-xl p-6 max-w-sm text-center font-mono space-y-3">
-              <p className="text-sm text-slate-200 font-bold">No matching graph entities</p>
-              <p className="text-xs text-slate-400">
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none p-4">
+            <div className="pointer-events-auto bg-[#09101f]/90 backdrop-blur-xl border border-white/10 rounded-[20px] p-6 max-w-sm text-center space-y-3 shadow-2xl">
+              <p className="font-sans text-sm text-white font-semibold">No matching graph entities</p>
+              <p className="font-sans text-xs text-white/70 leading-relaxed">
                 Adjust status or layer filters to display recorded targets and infrastructure.
               </p>
               <div className="flex items-center justify-center gap-2 pt-1">
                 <AstryxButton
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     setStatusFilter('all');
@@ -311,130 +311,136 @@ export function EntityGraphView({
             </div>
           </div>
         )}
-      </div>
 
-      {/* Bottom Zoom, Fit, Pin & Snapshot Controls */}
-      <div className="absolute bottom-4 left-16 z-20 flex items-center space-x-1 bg-[#070b14]/90 backdrop-blur-md border border-[#121d33] rounded-lg p-1.5 shadow-lg text-xs font-mono">
-        <button
-          type="button"
-          onClick={() => canvasHandleRef.current?.zoomBy(1.2)}
-          className="p-1.5 rounded hover:bg-[#121d33] text-slate-300 hover:text-cyan-400 transition-colors"
-          title="Zoom In"
-          aria-label="Zoom In"
+        {/* Centered Bottom Floating Glass Pill Dock */}
+        <div
+          aria-label="Graph viewport controls"
+          className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100vw-1.5rem)] overflow-x-auto no-scrollbar flex items-center gap-0.5 sm:gap-1 bg-[#09101f]/86 backdrop-blur-xl border border-white/12 rounded-full px-2 py-1 shadow-2xl text-xs"
         >
-          <ZoomIn className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => canvasHandleRef.current?.zoomBy(0.8)}
-          className="p-1.5 rounded hover:bg-[#121d33] text-slate-300 hover:text-cyan-400 transition-colors"
-          title="Zoom Out"
-          aria-label="Zoom Out"
-        >
-          <ZoomOut className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => canvasHandleRef.current?.fitToViewport()}
-          className="p-1.5 rounded hover:bg-[#121d33] text-slate-300 hover:text-cyan-400 transition-colors"
-          title="Fit All Nodes"
-          aria-label="Fit All Nodes"
-        >
-          <Maximize2 className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => canvasHandleRef.current?.resetViewport()}
-          className="p-1.5 rounded hover:bg-[#121d33] text-slate-300 hover:text-cyan-400 transition-colors"
-          title="Reset View"
-          aria-label="Reset View"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
-        <span className="text-[10px] text-slate-400 px-1.5 font-mono tabular-nums">
-          {Math.round(zoomLevel * 100)}%
-        </span>
-
-        <div className="h-4 w-px bg-[#16233b] mx-0.5" />
-
-        <button
-          type="button"
-          onClick={() => canvasHandleRef.current?.exportPng()}
-          className="px-2 py-1 rounded hover:bg-[#121d33] text-slate-300 hover:text-cyan-400 transition-colors flex items-center space-x-1 whitespace-nowrap"
-          title="Download PNG Snapshot"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">PNG</span>
-        </button>
-
-        {pinnedNodeIds.length > 0 && (
           <button
             type="button"
-            onClick={() => setPinnedNodeIds([])}
-            className="px-2 py-1 rounded hover:bg-[#121d33] text-cyan-300 transition-colors flex items-center space-x-1 whitespace-nowrap tabular-nums"
-            title="Release all pinned nodes"
+            onClick={() => canvasHandleRef.current?.zoomBy(1.2)}
+            className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full hover:bg-white/[0.12] text-white/75 hover:text-white transition-colors shrink-0 cursor-pointer"
+            title="Zoom In"
+            aria-label="Zoom In"
           >
-            <PinOff className="w-3.5 h-3.5" />
-            <span>Unpin ({pinnedNodeIds.length})</span>
+            <ZoomIn className="w-4 h-4" strokeWidth={1.5} />
           </button>
+          <button
+            type="button"
+            onClick={() => canvasHandleRef.current?.zoomBy(0.8)}
+            className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full hover:bg-white/[0.12] text-white/75 hover:text-white transition-colors shrink-0 cursor-pointer"
+            title="Zoom Out"
+            aria-label="Zoom Out"
+          >
+            <ZoomOut className="w-4 h-4" strokeWidth={1.5} />
+          </button>
+          <button
+            type="button"
+            onClick={() => canvasHandleRef.current?.fitToViewport()}
+            className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full hover:bg-white/[0.12] text-white/75 hover:text-white transition-colors shrink-0 cursor-pointer"
+            title="Fit All Nodes"
+            aria-label="Fit All Nodes"
+          >
+            <Maximize2 className="w-4 h-4" strokeWidth={1.5} />
+          </button>
+          <button
+            type="button"
+            onClick={() => canvasHandleRef.current?.resetViewport()}
+            className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full hover:bg-white/[0.12] text-white/75 hover:text-white transition-colors shrink-0 cursor-pointer"
+            title="Reset View"
+            aria-label="Reset View"
+          >
+            <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
+          </button>
+          <span className="text-[11px] text-white/80 px-1.5 font-mono tabular-nums shrink-0">
+            {Math.round(zoomLevel * 100)}%
+          </span>
+
+          <div className="h-4 w-px bg-white/15 mx-0.5 shrink-0" />
+
+          <button
+            type="button"
+            onClick={() => canvasHandleRef.current?.exportPng()}
+            className="px-2.5 min-h-[32px] rounded-full hover:bg-white/[0.12] text-white/85 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap font-sans font-medium shrink-0 cursor-pointer"
+            title="Download PNG Snapshot"
+            aria-label="Download PNG Snapshot"
+          >
+            <Download className="w-3.5 h-3.5 text-white/75" strokeWidth={1.5} />
+            <span className="hidden sm:inline">PNG</span>
+          </button>
+
+          {pinnedNodeIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPinnedNodeIds([])}
+              className="px-2.5 min-h-[32px] rounded-full hover:bg-white/[0.12] text-cyan-200 transition-colors flex items-center gap-1.5 whitespace-nowrap font-sans font-medium tabular-nums shrink-0 cursor-pointer"
+              title="Release all pinned nodes"
+            >
+              <PinOff className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Unpin ({pinnedNodeIds.length})</span>
+            </button>
+          )}
+        </div>
+
+        {/* Glass Legend Chip Overlay */}
+        {!selectedNode && (
+          <div className="absolute bottom-4 right-4 z-20 hidden xl:flex items-center gap-3 bg-[#09101f]/82 backdrop-blur-xl border border-white/12 rounded-full px-3.5 py-2 text-xs font-sans text-white/85 shadow-xl">
+            <span className="font-mono text-[11px] text-white/65 tabular-nums">
+              {rawGraph.nodes.length} nodes · {rawGraph.links.length} links
+            </span>
+            <span className="text-white/25">|</span>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span>Target</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-400" />
+              <span>Company</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-purple-400" />
+              <span>Group</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-cyan-400" />
+              <span>Handle</span>
+            </div>
+          </div>
         )}
-      </div>
 
-      {/* Legend */}
-      <div className="absolute bottom-4 right-4 z-20 hidden md:flex items-center space-x-3 bg-[#070b14]/90 backdrop-blur-md border border-[#121d33] rounded-lg px-3 py-1.5 text-[11px] font-mono text-slate-400 tabular-nums">
-        <span className="text-slate-500">
-          {rawGraph.nodes.length} nodes · {rawGraph.links.length} links
-        </span>
-        <span className="text-slate-600">|</span>
-        <div className="flex items-center space-x-1.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          <span>Target</span>
-        </div>
-        <div className="flex items-center space-x-1.5">
-          <span className="w-2 h-2 rounded-full bg-amber-400" />
-          <span>Company</span>
-        </div>
-        <div className="flex items-center space-x-1.5">
-          <span className="w-2 h-2 rounded-full bg-purple-400" />
-          <span>Group</span>
-        </div>
-        <div className="flex items-center space-x-1.5">
-          <span className="w-2 h-2 rounded-full bg-cyan-400" />
-          <span>Slot/Handle</span>
-        </div>
+        {/* Side Inspector Sheet Drawer */}
+        <GraphInspectorDrawer
+          selectedNode={selectedNode}
+          selectedTarget={selectedTarget}
+          availableTargetsToLink={availableTargetsToLink}
+          connectedLinks={connectedLinks}
+          nodeLookup={nodeLookup}
+          degree={
+            selectedNode ? (topology.nodeDegrees[selectedNode.id] ?? connectedLinks.length) : 0
+          }
+          isPinned={selectedNodeId ? pinnedNodeIds.includes(selectedNodeId) : false}
+          egoDepth={egoDepth}
+          onEgoDepthChange={setEgoDepth}
+          isPickingPathTarget={isPickingPathTarget}
+          pathSourceId={pathSourceId}
+          pathTargetId={pathTargetId}
+          activePath={activePath}
+          onClose={clearSelection}
+          onTogglePin={togglePinNode}
+          onStartPathfinding={(sourceId) => {
+            setPathSourceId(sourceId);
+            setPathTargetId(null);
+            setIsPickingPathTarget(true);
+          }}
+          onClearPathfinder={clearPathfinder}
+          onFocusNode={focusOnNode}
+          onSelectConnectedNode={selectOrPickNode}
+          onOpenDossier={onSelectTarget}
+          onAddNewTarget={onAddNewTarget}
+          onUpdateTarget={onUpdateTarget}
+        />
       </div>
-
-      {/* Side Inspector Drawer */}
-      <GraphInspectorDrawer
-        selectedNode={selectedNode}
-        selectedTarget={selectedTarget}
-        availableTargetsToLink={availableTargetsToLink}
-        connectedLinks={connectedLinks}
-        nodeLookup={nodeLookup}
-        degree={
-          selectedNode ? (topology.nodeDegrees[selectedNode.id] ?? connectedLinks.length) : 0
-        }
-        isPinned={selectedNodeId ? pinnedNodeIds.includes(selectedNodeId) : false}
-        egoDepth={egoDepth}
-        onEgoDepthChange={setEgoDepth}
-        isPickingPathTarget={isPickingPathTarget}
-        pathSourceId={pathSourceId}
-        pathTargetId={pathTargetId}
-        activePath={activePath}
-        onClose={clearSelection}
-        onTogglePin={togglePinNode}
-        onStartPathfinding={(sourceId) => {
-          setPathSourceId(sourceId);
-          setPathTargetId(null);
-          setIsPickingPathTarget(true);
-        }}
-        onClearPathfinder={clearPathfinder}
-        onFocusNode={focusOnNode}
-        onSelectConnectedNode={selectOrPickNode}
-        onOpenDossier={onSelectTarget}
-        onAddNewTarget={onAddNewTarget}
-        onUpdateTarget={onUpdateTarget}
-      />
     </div>
   );
 }

@@ -1,20 +1,21 @@
 /**
  * Astryx Design System - Theme Tokens & Constants
- * Meta-inspired design system with cyber dark palette and cyan/emerald accents
+ * iOS Weather (dark/night) frosted-glass aesthetic with cyan accent and semantic status tones
  */
 
 export const ASTRYX_THEME = {
   colors: {
-    bg: '#070b14',
-    bgSubtle: '#0a0f1d',
-    surface: '#0d131f',
-    surfaceElevated: '#111827',
-    border: '#1e293b',
-    borderSubtle: '#172033',
+    bg: '#04070e',
+    bgTop: '#0d172a',
+    bgSubtle: '#080f1d',
+    surface: 'rgba(11, 20, 38, 0.72)',
+    surfaceElevated: 'rgba(15, 26, 48, 0.84)',
+    border: 'rgba(255, 255, 255, 0.10)',
+    borderSubtle: 'rgba(255, 255, 255, 0.06)',
     borderFocus: '#06b6d4',
     textPrimary: '#f8fafc',
-    textSecondary: '#cbd5e1',
-    textMuted: '#64748b',
+    textSecondary: 'rgba(248, 250, 252, 0.78)',
+    textMuted: 'rgba(248, 250, 252, 0.60)',
     accentCyan: '#06b6d4',
     accentCyanHover: '#22d3ee',
     accentEmerald: '#10b981',
@@ -23,17 +24,17 @@ export const ASTRYX_THEME = {
     accentPurple: '#a855f7',
   },
   radius: {
-    sm: '0.25rem', // 4px
-    md: '0.375rem', // 6px
-    lg: '0.5rem', // 8px
-    xl: '0.75rem', // 12px
+    sm: '0.5rem',
+    md: '0.75rem',
+    lg: '1rem',
+    xl: '1.25rem',
     full: '9999px',
   },
   typography: {
-    sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-    mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+    sans: 'system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif',
+    mono: 'var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace',
   },
 } as const;
 
 export const FOCUS_RING =
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070b14]';
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080f1d]';
