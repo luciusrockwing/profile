@@ -1,6 +1,7 @@
 {
-  "name": "ai-studio-applet",
+  "name": "specter-osint",
   "version": "0.1.0",
+  "description": "Minimalist self-hosted OSINT investigation platform with interactive entity graphs and zero-blob storage.",
   "private": true,
   "scripts": {
     "dev": "next dev",

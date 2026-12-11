@@ -1,6 +1,6 @@
 {
-  "name": "Specter OSINT - Self-Hosted Intelligence Dossier & Entity Graph",
-  "description": "Minimalist self-hosted OSINT investigation dashboard. Zero server image storage: loads target photos client-side from external URLs. Features interactive entity graph connection links, handle slots, target dossiers, and intelligence reports.",
+  "name": "SPECTER OSINT",
+  "description": "Self-hosted OSINT profiling platform with interactive entity link graphs, forensic checksums, and zero-blob media storage for maximum OPSEC. Built with Next.js 15.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
